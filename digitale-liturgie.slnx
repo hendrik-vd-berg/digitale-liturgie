@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="BijbelRepository/BijbelRepository.csproj" />
+  <Project Path="DigitaleLiturgie/DigitaleLiturgie.csproj" Id="b162b246-7603-441b-88c8-49a58e926880" />
+  <Project Path="GKUPortaalClient/GKUPortaalClient.csproj" />
+  <Project Path="LiedbundelsRepository/LiedbundelsRepository.csproj" />
+  <Project Path="LiturgieOnderdeelInterpretation/LiturgieOnderdeelInterpretation.csproj" />
+  <Project Path="Models/Models.csproj" />
+</Solution>
