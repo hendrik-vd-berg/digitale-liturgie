@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-namespace DigitaleLiturgie.Pages
+namespace GKU.DigitaleLiturgie.WebApp.Pages
 {
     public class IndexModel : PageModel
     {

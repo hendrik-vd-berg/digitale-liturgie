@@ -1,11 +1,11 @@
-﻿using Digitale_Liturgie.Models;
-using GKU.DigitaleLiturgie.BijbelRepository;
-using GKU.DigitaleLiturgie.LiedbundelsRepository;
+﻿using GKU.DigitaleLiturgie.WebApp.Models;
+using BibleRepository = GKU.DigitaleLiturgie.BijbelRepository.BijbelRepository;
+using HymnRepository = GKU.DigitaleLiturgie.LiedbundelsRepository.LiedbundelsRepository;
 using GKU.DigitaleLiturgie.Models;
 
-namespace Digitale_Liturgie.Services;
+namespace GKU.DigitaleLiturgie.WebApp.Services;
 
-public class LiturgieOnderdeelModelFactory(ILogger<LiturgieOnderdeelModelFactory> logger, BijbelRepository bijbelRepository, LiedbundelsRepository liedbundelsRepository)
+public class LiturgieOnderdeelModelFactory(ILogger<LiturgieOnderdeelModelFactory> logger, BibleRepository bijbelRepository, HymnRepository liedbundelsRepository)
 {
     public async Task<LiturgieOnderdeelModel> CreateAsync(Schriftlezing schriftlezing)
 	{

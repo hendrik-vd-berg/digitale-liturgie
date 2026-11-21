@@ -1,0 +1,104 @@
+@page "/Dienst/{kerk}"
+@model DienstPageModel
+@{
+    ViewData["Title"] = $"Liturgie - {Model.KerkNaam}";
+    var dienst = Model.Dienst;
+    var liederen = dienst?.Liederen.ToList() ?? [];
+    var lezingen = dienst?.Lezingen.ToList() ?? [];
+}
+
+@if (Model.Foutmelding is not null)
+{
+    <h1>Liturgie voor @Model.KerkNaam</h1>
+    <p class="message-error" role="alert">@Model.Foutmelding</p>
+}
+else if (dienst is not null)
+{
+    <article class="service-page">
+        <header class="service-heading">
+            <h1>Liturgie voor @Model.KerkNaam</h1>
+            @if (Model.TijdstipTekst is not null)
+            {
+                <p class="service-date">Dienst @Model.TijdstipTekst</p>
+            }
+        </header>
+
+        <section aria-labelledby="dienstgegevens">
+            <h2 id="dienstgegevens">Gegevens van de dienst</h2>
+            <dl class="service-details">
+                @if (!string.IsNullOrWhiteSpace(dienst.PredikantNaam))
+                {
+                    <dt>Voorganger</dt><dd>@dienst.PredikantNaam</dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(dienst.OrganistNaam))
+                {
+                    <dt>Organist</dt><dd>@dienst.OrganistNaam</dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(dienst.Thema))
+                {
+                    <dt>Thema</dt><dd>@dienst.Thema</dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(dienst.Collecte))
+                {
+                    <dt>Collecte</dt><dd>@dienst.Collecte</dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(dienst.Schriftlezing))
+                {
+                    <dt>Schriftlezing</dt><dd>@dienst.Schriftlezing</dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(dienst.Tekst))
+                {
+                    <dt>Tekst</dt><dd>@dienst.Tekst</dd>
+                }
+            </dl>
+        </section>
+
+        <section aria-labelledby="liturgie">
+            <h2 id="liturgie">Liturgie</h2>
+            @if (liederen.Count == 0 && lezingen.Count == 0)
+            {
+                <p>De liturgieonderdelen konden niet worden weergegeven.</p>
+            }
+            @foreach (var lied in liederen.Take(4))
+            {
+                <section class="service-item">
+                    <h3>@lied.Koptekst</h3>
+                    <div class="song-verses">
+                        @foreach (var regel in lied.Tekstregels)
+                        {
+                            <p class="song-verse">@regel</p>
+                        }
+                    </div>
+                </section>
+            }
+            @if (lezingen.Count > 0)
+            {
+                <h3>Schriftlezingen en tekstgedeelten</h3>
+                @foreach (var lezing in lezingen)
+                {
+                    <section class="service-item">
+                        <h4>@lezing.Koptekst</h4>
+                        @foreach (var regel in lezing.Tekstregels)
+                        {
+                            <p>@regel</p>
+                        }
+                    </section>
+                }
+            }
+            @foreach (var lied in liederen.Skip(4))
+            {
+                <section class="service-item">
+                    <h3>@lied.Koptekst</h3>
+                    <div class="song-verses">
+                        @foreach (var regel in lied.Tekstregels)
+                        {
+                            <p class="song-verse">@regel</p>
+                        }
+                    </div>
+                </section>
+            }
+        </section>
+    </article>
+}
+
+<p class="back-link"><a asp-page="/Index">Terug naar de kerkkeuze</a></p>

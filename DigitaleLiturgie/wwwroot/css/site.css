@@ -1,38 +1,257 @@
 html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-.navbar-light .navbar-brand:focus-visible, .navbar-light .navbar-nav .nav-link:focus-visible {
-  outline: 2px solid #212529;
-  outline-offset: 2px;
-  border-radius: 2px;
-  box-shadow: none;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+  min-width: 320px;
+  background: #f4f7f6;
+  font-size: 100%;
 }
 
 body {
-  margin-bottom: 60px;
+  min-width: 320px;
+  margin: 0;
+  color: #1b2925;
+  background: #f4f7f6;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.page-container {
+  width: min(calc(100% - 3rem), 72rem);
+  margin-inline: auto;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.skip-link {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  padding: 0.75rem 1rem;
+  transform: translateY(-200%);
+  color: #fff;
+  background: #123d32;
+  border-radius: 0.25rem;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.site-header {
+  padding-block: 1rem;
+  background: #fff;
+  border-bottom: 1px solid #d4dfdb;
+}
+
+.site-brand {
+  color: #173c32;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-brand:hover {
+  color: #0b4a3a;
+  text-decoration: underline;
+}
+
+.site-brand:focus-visible,
+.church-card:focus-visible,
+a:focus-visible {
+  outline: 3px solid #064f3e;
+  outline-offset: 4px;
+}
+
+main {
+  min-height: 70vh;
+  padding-block: 1rem 3rem;
+}
+
+.home-intro {
+  max-width: 54rem;
+  padding-block: clamp(2rem, 6vw, 4rem) 2rem;
+}
+
+.home-intro h1 {
+  margin: 0 0 1rem;
+  color: #173c32;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.2;
+}
+
+.home-intro p {
+  max-width: 52rem;
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.church-chooser h2 {
+  margin-block: 0 1rem;
+  color: #173c32;
+  font-size: 1.6rem;
+}
+
+.church-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.church-card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  color: #1b2925;
+  background: #fff;
+  border: 1px solid #a9c1b9;
+  border-top: 4px solid #3a9880;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.25rem 0.75rem rgb(18 61 50 / 10%);
+  text-decoration: none;
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+
+.church-card:hover {
+  color: #1b2925;
+  box-shadow: 0 0.5rem 1.25rem rgb(18 61 50 / 18%);
+  transform: translateY(-2px);
+}
+
+.church-card img {
+  display: block;
+  width: 100%;
+  height: clamp(10rem, 17vw, 13rem);
+  object-fit: cover;
+}
+
+.church-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 1rem 1.15rem 1.25rem;
+}
+
+.church-name {
+  color: #173c32;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.church-card-action {
+  color: #064f3e;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.site-footer {
+  padding-block: 1.25rem;
+  color: #fff;
+  background: #173c32;
+}
+
+.site-footer a {
+  color: #fff;
+  text-underline-offset: 0.15em;
+}
+
+.site-footer a:focus-visible {
+  outline-color: #fff;
+}
+
+.service-page {
+  max-width: 52rem;
+  padding-block: 2rem;
+}
+
+.service-heading h1 {
+  margin: 0 0 0.5rem;
+  color: #173c32;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+}
+
+.service-date {
+  margin-block: 0 2rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.service-page h2 {
+  margin-block: 2rem 0.75rem;
+  color: #173c32;
+  font-size: 1.6rem;
+}
+
+.service-page h3 {
+  margin-block: 1.5rem 0.5rem;
+  color: #173c32;
+  font-size: 1.25rem;
+}
+
+.service-page h4 {
+  margin-block: 1rem 0.35rem;
+  font-size: 1.1rem;
+}
+
+.service-details {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) 1fr;
+  gap: 0.35rem 1rem;
+  max-width: 42rem;
+}
+
+.service-details dt {
+  font-weight: 700;
+}
+
+.service-details dd {
+  margin: 0;
+}
+
+.song-verses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20em), 1fr));
+  gap: 1.25rem 2rem;
+  align-items: start;
+}
+
+.song-verse {
+  max-width: 44ch;
+  margin: 0;
+  white-space: pre-line;
+}
+
+.service-item {
+  max-width: 50rem;
+}
+
+.service-item p {
+  max-width: 72ch;
+  margin-block: 0 0.75rem;
+  white-space: pre-line;
+}
+
+.message-error {
+  padding: 1rem;
+  color: #711b16;
+  background: #fff;
+  border-inline-start: 0.3rem solid #a52a22;
+}
+
+.back-link {
+  margin-block: 1rem 2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

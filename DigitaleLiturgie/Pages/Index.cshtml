@@ -1,10 +1,43 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Digitale liturgie";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="home-intro" aria-labelledby="page-title">
+    <h1 id="page-title">Digitale liturgie</h1>
+    <p>Wanneer u moeite heeft om uit een papieren Bijbel, Psalmboek of liedbundel te lezen, kunt u hier de liturgie van de huidige of eerstvolgende dienst in digitale vorm lezen. Kies hieronder één van de kerkgebouwen waarvan u de liturgie wilt lezen.</p>
+</section>
+
+<section class="church-chooser" aria-labelledby="church-chooser-title">
+    <h2 id="church-chooser-title">Kies een kerkgebouw</h2>
+    <ul class="church-grid">
+        <li>
+            <a class="church-card" asp-page="/Dienst" asp-route-kerk="Bethelkerk">
+                <img src="~/images/kerken/bethelkerk.jpg" asp-append-version="true" alt="" width="800" height="500" />
+                <span class="church-card-content">
+                    <span class="church-name">Bethelkerk</span>
+                    <span class="church-card-action">Bekijk de liturgie</span>
+                </span>
+            </a>
+        </li>
+        <li>
+            <a class="church-card" asp-page="/Dienst" asp-route-kerk="Petrakerk">
+                <img src="~/images/kerken/petrakerk.jpg" asp-append-version="true" alt="" width="800" height="493" />
+                <span class="church-card-content">
+                    <span class="church-name">Petrakerk</span>
+                    <span class="church-card-action">Bekijk de liturgie</span>
+                </span>
+            </a>
+        </li>
+        <li>
+            <a class="church-card" asp-page="/Dienst" asp-route-kerk="Poort">
+                <img src="~/images/kerken/de-poort.jpg" asp-append-version="true" alt="" width="600" height="274" />
+                <span class="church-card-content">
+                    <span class="church-name">De Poort</span>
+                    <span class="church-card-action">Bekijk de liturgie</span>
+                </span>
+            </a>
+        </li>
+    </ul>
+</section>

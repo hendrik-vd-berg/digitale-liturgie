@@ -1,9 +1,9 @@
-﻿using Digitale_Liturgie.Models;
+﻿using GKU.DigitaleLiturgie.WebApp.Models;
 using GKU.DigitaleLiturgie.Models;
 using GKU.PortaalApi.Dto;
 using GKU.PortaalApi.Services;
 
-namespace Digitale_Liturgie.Services;
+namespace GKU.DigitaleLiturgie.WebApp.Services;
 
 public class DienstService(ILogger<DienstService> logger, ApiClient portaalApiClient, DienstModelFactory dienstModelFactory)
 {

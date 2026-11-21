@@ -1,26 +1,33 @@
+using GKU.DigitaleLiturgie.BijbelRepository.Extensions;
+using GKU.DigitaleLiturgie.LiedbundelsRepository.Extensions;
+using GKU.DigitaleLiturgie.LiturgieOnderdeelInterpretation.Extensions;
+using GKU.DigitaleLiturgie.WebApp.Services;
+using GKU.PortaalApi.Extensions;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddRazorPages();
+builder.Services.AddMemoryCache();
+builder.Services.AddGkuPortaalApiClient();
+builder.Services.AddBijbelRepository();
+builder.Services.AddLiedbundelsRepository();
+builder.Services.AddInterpreters();
+builder.Services.AddScoped<LiturgieOnderdeelModelFactory>();
+builder.Services.AddScoped<DienstModelFactory>();
+builder.Services.AddScoped<DienstService>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
-
 app.UseRouting();
-
 app.UseAuthorization();
-
 app.MapStaticAssets();
-app.MapRazorPages()
-   .WithStaticAssets();
+app.MapRazorPages().WithStaticAssets();
 
 app.Run();

@@ -1,4 +1,4 @@
-﻿namespace Digitale_Liturgie.Models;
+﻿namespace GKU.DigitaleLiturgie.WebApp.Models;
 
 public class DienstModel
 {

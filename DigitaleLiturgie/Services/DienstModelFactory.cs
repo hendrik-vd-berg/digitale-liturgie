@@ -1,9 +1,9 @@
-﻿using Digitale_Liturgie.Models;
+﻿using GKU.DigitaleLiturgie.WebApp.Models;
 using GKU.DigitaleLiturgie.LiturgieOnderdeelInterpretation;
 using GKU.DigitaleLiturgie.Models;
 using GKU.PortaalApi.Dto;
 
-namespace Digitale_Liturgie.Services;
+namespace GKU.DigitaleLiturgie.WebApp.Services;
 
 public class DienstModelFactory(ILogger<DienstModelFactory> logger, LiturgieOnderdeelModelFactory liturgieOnderdeelModelFactory, LiedInterpreter liedInterpreter, SchriftlezingInterpreter schriftlezingInterpreter)
 {
