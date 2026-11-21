@@ -12,7 +12,8 @@ builder.Services.AddGkuPortaalApiClient();
 builder.Services.AddBijbelRepository();
 builder.Services.AddLiedbundelsRepository();
 builder.Services.AddInterpreters();
-builder.Services.AddScoped<LiturgieOnderdeelModelFactory>();
+builder.Services.AddScoped<BijbeltekstModelFactory>();
+builder.Services.AddScoped<LiedtekstModelFactory>();
 builder.Services.AddScoped<DienstModelFactory>();
 builder.Services.AddScoped<DienstService>();
 

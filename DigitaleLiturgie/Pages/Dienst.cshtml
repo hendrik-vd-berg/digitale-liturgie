@@ -5,6 +5,7 @@
     var dienst = Model.Dienst;
     var liederen = dienst?.Liederen.ToList() ?? [];
     var lezingen = dienst?.Lezingen.ToList() ?? [];
+    var teksten = dienst?.Teksten.ToList() ?? [];
 }
 
 @if (Model.Foutmelding is not null)
@@ -55,7 +56,7 @@ else if (dienst is not null)
 
         <section aria-labelledby="liturgie">
             <h2 id="liturgie">Liturgie</h2>
-            @if (liederen.Count == 0 && lezingen.Count == 0)
+            @if (liederen.Count == 0 && lezingen.Count == 0 && teksten.Count == 0)
             {
                 <p>De liturgieonderdelen konden niet worden weergegeven.</p>
             }
@@ -71,10 +72,10 @@ else if (dienst is not null)
                     </div>
                 </section>
             }
-            @if (lezingen.Count > 0)
+            @if (lezingen.Count > 0 || teksten.Count > 0)
             {
                 <h3>Schriftlezingen en tekstgedeelten</h3>
-                @foreach (var lezing in lezingen)
+                @foreach (var lezing in lezingen.Concat(teksten))
                 {
                     <section class="service-item">
                         <h4>@lezing.Koptekst</h4>

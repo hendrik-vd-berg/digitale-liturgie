@@ -1,47 +1,35 @@
-﻿using System.Text;
-
 namespace GKU.DigitaleLiturgie.Models;
 
-public class Lied
+public class Lied : IEquatable<Lied>
 {
-	public required LiedType Type { get; init; }
-	public required int Nummer { get; init; }
-	public List<CouplettenVerwijzing> Coupletten { get; } = [];
+    public required LiedType Type { get; init; }
+    public required int Nummer { get; init; }
+    public List<CouplettenVerwijzing> Coupletten { get; } = [];
 
-	public bool Equals(Lied? other)
-	{
-		if (other is null) return false;
-		if (object.ReferenceEquals(this, other!)) return true;
-		return this.Type.Equals(other!.Type)
-			&& this.Nummer == other!.Nummer
-			&& this.Coupletten.SequenceEqual(other!.Coupletten);
-	}
+    public bool Equals(Lied? other) =>
+        other is not null
+        && Type == other.Type
+        && Nummer == other.Nummer
+        && Coupletten.SequenceEqual(other.Coupletten);
 
-	public override bool Equals(object? obj)
-	{
-		return Equals(obj as Lied) || base.Equals(obj);
-	}
+    public override bool Equals(object? obj) => obj is Lied other && Equals(other);
 
-	public override int GetHashCode()
-	{
-		int hash = Type.GetHashCode();
-		hash ^= Nummer.GetHashCode();
-		hash ^= Coupletten.GetHashCode();
-		return hash;
-	}
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Type);
+        hash.Add(Nummer);
+        foreach (var couplet in Coupletten)
+        {
+            hash.Add(couplet);
+        }
+        return hash.ToHashCode();
+    }
 
-	public override string ToString()
-	{
-		StringBuilder result = new StringBuilder($"{Type} {Nummer}");
-		if (Coupletten.Count != 0)
-		{
-			string coupletten = Coupletten.Select(v => v.ToString()).Aggregate((current, next) => current + ", " + next);
-			result.Append($":{coupletten}");
-		}
-		return result.ToString();
-	}
+    public override string ToString() => Coupletten.Count == 0
+        ? $"{Type} {Nummer}"
+        : $"{Type} {Nummer}:{string.Join(", ", Coupletten)}";
 
-	public static bool operator ==(Lied lhs, Lied rhs) => lhs?.Equals(rhs) ?? false;
-
-	public static bool operator !=(Lied lhs, Lied rhs) => !lhs?.Equals(rhs) ?? true;
+    public static bool operator ==(Lied? lhs, Lied? rhs) => ReferenceEquals(lhs, rhs) || lhs?.Equals(rhs) == true;
+    public static bool operator !=(Lied? lhs, Lied? rhs) => !(lhs == rhs);
 }

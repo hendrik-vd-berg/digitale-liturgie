@@ -15,6 +15,6 @@ public class LiedbundelModel
 		public required CouplettenDictionary Verzen { get; set; }
 	}
 
-	public string Liedbundel { get; set; } = default!;
-	public LiederenDictionary Liederen { get; set; } = default!;
+	public required string Liedbundel { get; set; }
+	public required LiederenDictionary Liederen { get; set; }
 }

@@ -1,95 +1,116 @@
-﻿using GKU.DigitaleLiturgie.Models;
+using System.Text.Json;
+using GKU.DigitaleLiturgie.Models;
 using GKU.PortaalApi.Dto;
 using GKU.PortaalApi.Serialization;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using System.Text.Json;
 
 namespace GKU.PortaalApi.Services;
 
-public class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, IMemoryCache cache)
+public sealed class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, IMemoryCache cache) : IPortaalApiClient
 {
-    private readonly ILogger _logger = logger;
-    private readonly HttpClient _httpClient = httpClient;
-    private readonly IMemoryCache _cache = cache;
-    private static readonly Lazy<ServiceDtoJsonSerializerContext> _serviceDtoJsonSerializerContext = new(() => new ServiceDtoJsonSerializerContext(new JsonSerializerOptions() { PropertyNameCaseInsensitive = true }));
-    private static readonly Lazy<DateDtoJsonSerializerContext> _dateDtoJsonSerializerContext = new(() => new DateDtoJsonSerializerContext(new JsonSerializerOptions() { PropertyNameCaseInsensitive = true }));
+    private static readonly ServiceDtoJsonSerializerContext ServiceJson = new(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+    private static readonly DateDtoJsonSerializerContext DateJson = new(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
 
-    public async Task<ServiceDto> GetAsync(Kerk kerk)
+    public async Task<ServiceDto> GetAsync(Kerk kerk, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Attempting to get churchdash data for church {kerkId}", kerk);
-        string query = $"services/current/{(int)kerk}";
-
-        return GetFromCache<ServiceDto>(query)
-            ?? StoreInCache(query, await GetServiceFromApiAsync(query));
+        cancellationToken.ThrowIfCancellationRequested();
+        var query = $"services/current/{(int)kerk}";
+        logger.LogInformation("Ophalen van actuele dienst voor kerk {Kerk}", kerk);
+        var service = await GetServiceFromApiAsync(query, cancellationToken);
+        if (service.ChurchId != (int)kerk)
+        {
+            throw new JsonException($"Het GKU-portaal retourneerde een dienst voor kerk-ID {service.ChurchId} in plaats van {(int)kerk}.");
+        }
+        return service;
     }
 
-    public async Task<ServiceDto> GetServiceByIdAsync(int serviceId)
+    public async Task<ServiceDto> GetServiceByIdAsync(int serviceId, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Attempting to get churchdash data for service {id}", serviceId);
-        string query = $"services/{serviceId}";
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(serviceId);
 
-        return GetFromCache<ServiceDto>(query)
-            ?? StoreInCache(query, await GetServiceFromApiAsync(query));
+        var query = $"services/{serviceId}";
+        logger.LogInformation("Ophalen van dienst {ServiceId}", serviceId);
+        var service = await GetOrFetchServiceAsync(query, cancellationToken);
+        if (service.Id != serviceId)
+        {
+            throw new JsonException($"Het GKU-portaal retourneerde een ander dienst-ID dan {serviceId}.");
+        }
+        return service;
     }
 
-    public async Task<DateDto[]> GetDaysAsync(Kerk kerk, DateOnly startDate, DateOnly endDate)
+    public async Task<DateDto[]> GetDaysAsync(Kerk kerk, DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Attempting to get churchdash data for church {kerkId} within daterange {startDate}-{endDate}", kerk, startDate, endDate);
-        string query = $"days?churchId={(int)kerk}&startDate={startDate:dd-MM-yyyy}&endDate={endDate:dd-MM-yyyy}";
+        cancellationToken.ThrowIfCancellationRequested();
+        if (endDate < startDate)
+        {
+            throw new ArgumentException("De einddatum mag niet voor de begindatum liggen.", nameof(endDate));
+        }
 
-        return GetFromCache<DateDto[]>(query)
-            ?? StoreInCache(query, await GetDatesFromApiAsync(query));
-    }
+        var query = $"days?churchId={(int)kerk}&startDate={startDate:dd-MM-yyyy}&endDate={endDate:dd-MM-yyyy}";
+        logger.LogInformation("Ophalen van dagen voor kerk {Kerk} van {StartDate} tot {EndDate}", kerk, startDate, endDate);
+        if (GetFromCache<DateDto[]>(query) is { } cached)
+        {
+            return cached;
+        }
 
-    private async Task<ServiceDto> GetServiceFromApiAsync(string query)
-    {
-        var response = await _httpClient.GetAsync(query);
+        using var response = await httpClient.GetAsync(query, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();
-        var stream = await response.Content.ReadAsStreamAsync();
-        return (await JsonSerializer.DeserializeAsync<ServiceDto>(stream, _serviceDtoJsonSerializerContext.Value.ServiceDto))!;
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        var days = new List<DateDto>();
+        await foreach (var day in JsonSerializer.DeserializeAsyncEnumerable(stream, DateJson.DateDto, cancellationToken: cancellationToken))
+        {
+            if (day is null)
+            {
+                throw new JsonException("Het GKU-portaal retourneerde een lege dag in de lijst.");
+            }
+
+            days.Add(day);
+        }
+
+        return StoreInCache(query, days.ToArray());
     }
 
-    private async Task<DateDto[]> GetDatesFromApiAsync(string query)
+    private async Task<ServiceDto> GetOrFetchServiceAsync(string query, CancellationToken cancellationToken)
     {
-        var response = await _httpClient.GetAsync(query);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (GetFromCache<ServiceDto>(query) is { } cached)
+        {
+            return cached;
+        }
+
+        return StoreInCache(query, await GetServiceFromApiAsync(query, cancellationToken));
+    }
+
+    private async Task<ServiceDto> GetServiceFromApiAsync(string query, CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.GetAsync(query, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();
-        using var stream = await response.Content.ReadAsStreamAsync();
-        return await JsonSerializer.DeserializeAsyncEnumerable<DateDto>(stream, _dateDtoJsonSerializerContext.Value.DateDto, false).ToArrayAsync();
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        var service = await JsonSerializer.DeserializeAsync(stream, ServiceJson.ServiceDto, cancellationToken);
+        if (service?.Id is not > 0)
+        {
+            throw new JsonException("Het GKU-portaal retourneerde geen geldige dienst-ID.");
+        }
+        return service;
     }
 
     private T? GetFromCache<T>(string cacheKey) where T : class
     {
-        _logger.LogInformation("Attempting to get data from cache with key {cacheKey}", cacheKey);
-        if (_cache.TryGetValue(cacheKey, out T result))
+        if (cache.TryGetValue<T>(cacheKey, out var cached) && cached is not null)
         {
-            _logger.LogInformation("Successfully retrieved data from cache with key {cacheKey}", cacheKey);
-            return result!;
+            logger.LogDebug("Cachehit voor GKU-portaalverzoek {CacheKey}", cacheKey);
+            return cached;
         }
-        _logger.LogInformation("Unable to get data from cache with key {cacheKey}", cacheKey);
+
         return null;
     }
 
     private T StoreInCache<T>(string cacheKey, T value) where T : class
     {
-        _logger.LogInformation("Storing data to cache with key {cacheKey}", cacheKey);
-        return _cache.Set(cacheKey, value, TimeSpan.FromMinutes(5));
-    }
-
-    private async Task<string?> FetchAsync(string url)
-    {
-        _logger.LogInformation("Attempting to fetch data from api, url: {url}", url);
-        using HttpResponseMessage? responseMessage = await _httpClient.GetAsync(url);
-        if (!responseMessage.IsSuccessStatusCode)
-        {
-            _logger.LogWarning("Fetching data from api, url: {url} result in HTTP error response with statuscode {statusCode}", url, responseMessage.StatusCode);
-            return null;
-        }
-
-        string json = await responseMessage.Content.ReadAsStringAsync();
-        _logger.LogInformation("Successfully fetched {contentLength} characters from url: {url}", json.Length, url);
-
-        return json;
+        cache.Set(cacheKey, value, CacheDuration);
+        return value;
     }
 }

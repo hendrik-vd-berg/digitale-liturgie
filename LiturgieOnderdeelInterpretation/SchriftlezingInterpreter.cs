@@ -1,24 +1,28 @@
-﻿using GKU.DigitaleLiturgie.BijbelRepository;
+﻿using System.Globalization;
+using GKU.DigitaleLiturgie.BijbelRepository;
 using GKU.DigitaleLiturgie.Models;
 using Microsoft.Extensions.Logging;
 
 namespace GKU.DigitaleLiturgie.LiturgieOnderdeelInterpretation;
 
-public class SchriftlezingInterpreter(ILogger<SchriftlezingInterpreter> logger, BijbelRepository.BijbelRepository bijbelRepository) : BaseInterprerter(logger)
+public sealed class SchriftlezingInterpreter(ILogger<SchriftlezingInterpreter> logger, IBijbelRepository bijbelRepository)
 {
-    private readonly ILogger<SchriftlezingInterpreter> logger = logger;
+    private enum ElementType { Number, Colon, Hyphen, Delimiter, Other }
+
+    private readonly IReadOnlyList<string> _bijbelboekNamen = bijbelRepository.BijbelboekNamen;
+
 
     public IEnumerable<Schriftlezing> Interpret(string input)
 	{
-		logger.LogInformation("Interpeting scripture reading {input}", input);
-		ArgumentNullException.ThrowIfNullOrEmpty(input);
+		ArgumentException.ThrowIfNullOrWhiteSpace(input);
+		logger.LogDebug("Interpreteren van schriftlezing {Input}", input);
 		List<Schriftlezing> result = new();
 		input = input.Trim();
 		var boekNamenPositions = FindBoeknamen(input).ToArray();
 		for (int i = boekNamenPositions.Length - 1; i >= 0; i--)
 		{
 			var item = boekNamenPositions[i];
-			var categorizedElements = CatagorizeElements(input, item.endPosition);
+			var categorizedElements = CategorizeElements(input, item.endPosition);
 			Schriftlezing schriftlezing = CreateTekstgedeelte(input, item.boeknaam, categorizedElements);
 			if (schriftlezing.Verwijzingen.Count != 0)
 			{
@@ -30,6 +34,48 @@ public class SchriftlezingInterpreter(ILogger<SchriftlezingInterpreter> logger, 
 		return result;
 	}
 
+	private static List<(ElementType elementType, int startPosition, int endPosition)> CategorizeElements(string input, int startingFrom = 0)
+	{
+		var result = new List<(ElementType elementType, int startPosition, int endPosition)>();
+		if ((uint)startingFrom >= (uint)input.Length) return result;
+
+		var currentType = ElementType.Other;
+		var currentStart = startingFrom;
+		var currentEnd = startingFrom;
+		for (var index = startingFrom; index < input.Length; index++)
+		{
+			var characterType = GetElementType(input[index]);
+			if (currentType != characterType && currentType != ElementType.Number && characterType != ElementType.Number)
+			{
+				if (currentType == ElementType.Other) currentType = characterType;
+				else characterType = currentType;
+			}
+
+			if (characterType == currentType)
+			{
+				currentEnd = index;
+			}
+			else
+			{
+				result.Add((currentType, currentStart, currentEnd));
+				currentType = characterType;
+				currentStart = currentEnd = index;
+			}
+		}
+
+		if (currentType == ElementType.Number) result.Add((currentType, currentStart, currentEnd));
+		return result;
+	}
+
+	private static ElementType GetElementType(char character) => character switch
+	{
+		':' => ElementType.Colon,
+		'-' => ElementType.Hyphen,
+		',' or '/' => ElementType.Delimiter,
+		_ when char.IsDigit(character) => ElementType.Number,
+		_ => ElementType.Other
+	};
+
 	private IEnumerable<(string boeknaam, int startPosition, int endPosition)> FindBoeknamen(string input)
 	{
 		int pos = -1;
@@ -39,7 +85,7 @@ public class SchriftlezingInterpreter(ILogger<SchriftlezingInterpreter> logger, 
 			char c = input[pos];
 			if (char.IsWhiteSpace(c) || c == '.' || c == ',' || c == '/') pos++;
 			int oldPos = pos;
-			if (TrygetBijbelboekAt(input, ref pos, out string? boeknaam))
+			if (TryGetBijbelboekAt(input, ref pos, out string? boeknaam))
 			{
 				yield return (boeknaam!, oldPos, pos);
 			}
@@ -55,7 +101,10 @@ public class SchriftlezingInterpreter(ILogger<SchriftlezingInterpreter> logger, 
 		{
 			var categorizedElement = categorizedElements[i];
 			if (categorizedElement.elementType != ElementType.Number) continue;
-			int value = int.Parse(input.Substring(categorizedElement.startPosition, (categorizedElement.endPosition - categorizedElement.startPosition) + 1));
+			if (!int.TryParse(input.AsSpan(categorizedElement.startPosition, categorizedElement.endPosition - categorizedElement.startPosition + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value <= 0)
+			{
+				throw new FormatException("De schriftlezing bevat een ongeldig hoofdstuk- of versnummer.");
+			}
 			if (verwijzing is null)
 			{
 				verwijzing = new() { HoofdstukVanaf = value };
@@ -141,19 +190,26 @@ public class SchriftlezingInterpreter(ILogger<SchriftlezingInterpreter> logger, 
 		verwijzing.VersTotEnMet = value;
 	}
 
-	private bool TrygetBijbelboekAt(string input, ref int pos, out string? boeknaam)
+	private bool TryGetBijbelboekAt(string input, ref int pos, out string? boeknaam)
 	{
 		string part = input[pos..];
 		int lengthCorrection = 0;
-		if (part.StartsWith("1. ") || part.StartsWith("2. ") || part.StartsWith("3. "))
+		if (part.StartsWith("1. ", StringComparison.Ordinal) || part.StartsWith("2. ", StringComparison.Ordinal) || part.StartsWith("3. ", StringComparison.Ordinal))
 		{
 			part = part.Remove(1, 1);
-			lengthCorrection = 1;
+			lengthCorrection = -1;
         }
 		
-		if (part.StartsWith("1 Cor", StringComparison.InvariantCultureIgnoreCase) || part.StartsWith("2 Cor", StringComparison.InvariantCultureIgnoreCase))
+		if (part.StartsWith("1 Cor", StringComparison.OrdinalIgnoreCase) || part.StartsWith("2 Cor", StringComparison.OrdinalIgnoreCase))
 		{
-			part = $"{part.Remove(2)}K{part[4..]}";
+			var englishBookName = part.StartsWith("1 Corinthians", StringComparison.OrdinalIgnoreCase)
+			    ? "1 Corinthians"
+			    : part.StartsWith("2 Corinthians", StringComparison.OrdinalIgnoreCase)
+			        ? "2 Corinthians"
+			        : part[..5];
+			var canonicalBookName = $"{part[0]} Korintiërs";
+			part = string.Concat(canonicalBookName, part.AsSpan(englishBookName.Length));
+			lengthCorrection = canonicalBookName.Length - englishBookName.Length;
 		}
 		else if (part.StartsWith("Richteren", StringComparison.InvariantCultureIgnoreCase))
 		{
@@ -217,7 +273,7 @@ public class SchriftlezingInterpreter(ILogger<SchriftlezingInterpreter> logger, 
 		{
 			part = part.Remove(length).TrimEnd();
 			length = part.Length;
-			boeknaam = bijbelRepository.BijbelboekNamen.FirstOrDefault(bijbelboekToCompare => bijbelboekToCompare.StartsWith(part, StringComparison.OrdinalIgnoreCase));
+			boeknaam = _bijbelboekNamen.FirstOrDefault(bijbelboekToCompare => bijbelboekToCompare.StartsWith(part, StringComparison.OrdinalIgnoreCase));
 			if (!string.IsNullOrWhiteSpace(boeknaam))
 			{
 				pos += length - lengthCorrection;

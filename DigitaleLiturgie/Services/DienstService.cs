@@ -1,51 +1,88 @@
-﻿using GKU.DigitaleLiturgie.WebApp.Models;
 using GKU.DigitaleLiturgie.Models;
+using GKU.DigitaleLiturgie.WebApp.Models;
 using GKU.PortaalApi.Dto;
 using GKU.PortaalApi.Services;
 
 namespace GKU.DigitaleLiturgie.WebApp.Services;
 
-public class DienstService(ILogger<DienstService> logger, ApiClient portaalApiClient, DienstModelFactory dienstModelFactory)
+public sealed class DienstService(
+    ILogger<DienstService> logger,
+    IPortaalApiClient portaalApiClient,
+    DienstModelFactory dienstModelFactory)
 {
-	public async Task<DienstModel> CreateAsync(Kerk kerk)
-	{
-		logger.LogInformation("Ophalen van dienstgegevens van kerk {kerk}", kerk);
-		var churchDashDto = await portaalApiClient.GetAsync(kerk);
-		return await dienstModelFactory.CreateAsync(churchDashDto);
-	}
+    private static readonly TimeZoneInfo KerkTijdzone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Amsterdam");
 
-    public async Task<DienstModel> CreateAsync(int id)
+    public async Task<DienstModel> CreateAsync(Kerk kerk, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("Ophalen van dienstgegevens van dienst {id}", id);
-        var churchDashDto = await portaalApiClient.GetServiceByIdAsync(id);
-        return await dienstModelFactory.CreateAsync(churchDashDto);
+        cancellationToken.ThrowIfCancellationRequested();
+        ValidateKerk(kerk);
+        logger.LogInformation("Ophalen van actuele dienst voor kerk {Kerk}", kerk);
+        var serviceDto = await portaalApiClient.GetAsync(kerk, cancellationToken);
+        return await dienstModelFactory.CreateAsync(serviceDto, cancellationToken);
     }
 
-    public async Task<DienstModel[]> FindAsync(Kerk kerk, int year, int month)
+    public async Task<DienstModel> CreateAsync(int id, CancellationToken cancellationToken = default)
     {
-        DateTime dateFrom = new(year, month, 1);
-        var dateTo = dateFrom.AddMonths(1).AddDays(-1);
-        logger.LogInformation("Ophalen van dienstgegevens van kerk {kerk} voor {year}-{month}", kerk, year, month);
-        var dateDtos = await portaalApiClient.GetDaysAsync(kerk, DateOnly.FromDateTime(dateFrom), DateOnly.FromDateTime(dateTo));
-        List<DienstModel> result = [];
-        foreach (var dateDto in dateDtos)
+        cancellationToken.ThrowIfCancellationRequested();
+        logger.LogInformation("Ophalen van dienst {ServiceId}", id);
+        var serviceDto = await portaalApiClient.GetServiceByIdAsync(id, cancellationToken);
+        return await dienstModelFactory.CreateAsync(serviceDto, cancellationToken);
+    }
+
+    public async Task<DienstModel[]> FindAsync(Kerk kerk, int year, int month, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ValidateKerk(kerk);
+        var startDate = new DateOnly(year, month, 1);
+        var endDate = startDate.AddDays(DateTime.DaysInMonth(year, month) - 1);
+        logger.LogInformation("Ophalen van diensten voor kerk {Kerk} van {StartDate} tot {EndDate}", kerk, startDate, endDate);
+
+        var days = await portaalApiClient.GetDaysAsync(kerk, startDate, endDate, cancellationToken);
+        var result = new List<DienstModel>();
+        foreach (var day in days)
         {
-            foreach (var serviceDto in dateDto.Services ?? [])
-            {                
-                var dienstModel = await dienstModelFactory.CreateAsync(serviceDto, false);
-                dienstModel.Tijdstip = CreateDateTime(dateDto.Date, serviceDto.Time);
-                result.Add(dienstModel);
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (var serviceDto in day.Services ?? [])
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (serviceDto is null || serviceDto.Id is not > 0)
+                {
+                    logger.LogWarning("Ongeldige dienstverwijzing in de dagenlijst van {Kerk} op {Datum}", kerk, day.Date);
+                    continue;
+                }
+
+                var dienst = dienstModelFactory.CreateSummary(serviceDto);
+                dienst.Tijdstip = CreateDateTime(day.Date, serviceDto.Time);
+                result.Add(dienst);
             }
         }
-        return result.ToArray();
+
+        return [.. result];
+    }
+
+    private static void ValidateKerk(Kerk kerk)
+    {
+        if (!Enum.IsDefined(typeof(Kerk), kerk))
+        {
+            throw new ArgumentOutOfRangeException(nameof(kerk), kerk, "Onbekend kerkgebouw.");
+        }
     }
 
     private static DateTimeOffset? CreateDateTime(DateTimeOffset? date, TimeDto? time)
     {
-        if (date.HasValue && time is not null && time!.Hours.HasValue && time!.Minutes.HasValue && time!.Seconds.HasValue)
+        if (date is null || time?.Hours is not int hours || time.Minutes is not int minutes)
         {
-            return new(new DateTime(date.Value.Year, date.Value.Month, date.Value.Day, time!.Hours.Value, time!.Minutes.Value, time!.Seconds.Value));
+            return null;
         }
-        return default;
+
+        var seconds = time.Seconds ?? 0;
+        if (hours is < 0 or > 23 || minutes is < 0 or > 59 || seconds is < 0 or > 59)
+        {
+            return null;
+        }
+
+        var localTime = new DateTime(date.Value.Year, date.Value.Month, date.Value.Day, hours, minutes, seconds, DateTimeKind.Unspecified);
+        if (KerkTijdzone.IsInvalidTime(localTime)) return null;
+        return new DateTimeOffset(localTime, KerkTijdzone.GetUtcOffset(localTime));
     }
 }

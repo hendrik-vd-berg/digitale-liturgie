@@ -1,58 +1,62 @@
-﻿using GKU.DigitaleLiturgie.LiedbundelsRepository.Models;
+using System.Text.Json;
+using GKU.DigitaleLiturgie.LiedbundelsRepository.Models;
 using GKU.DigitaleLiturgie.LiedbundelsRepository.Serialization;
 using GKU.DigitaleLiturgie.Models;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
-using System.Text.Json;
 
 namespace GKU.DigitaleLiturgie.LiedbundelsRepository;
 
-public class LiedbundelsRepository(ILogger<LiedbundelsRepository> logger, IMemoryCache cache)
+public sealed class LiedbundelsRepository(ILogger<LiedbundelsRepository> logger, IMemoryCache cache) : ILiedbundelsRepository
 {
-    private static readonly Dictionary<int, Liedbundel> liedBundels = new()
+    private static readonly IReadOnlyDictionary<LiedType, Liedbundel> Liedbundels = new Dictionary<LiedType, Liedbundel>
     {
-        { 1, new(LiedType.Psalm, "Psalmen 1773") },
-        { 2, new(LiedType.Gezang, "Liedbundel Gereformeerde Kerk Urk") },
-        { 3, new(LiedType.Opwekking, "Opwekking") },
-        { 4, new(LiedType.JohannesDeHeer, "Johannes de Heer") },
-        { 99, new(LiedType.Overig, "Overig") }
+        [LiedType.Psalm] = new(LiedType.Psalm, "Psalmen 1773"),
+        [LiedType.Gezang] = new(LiedType.Gezang, "Liedbundel Gereformeerde Kerk Urk"),
+        [LiedType.Opwekking] = new(LiedType.Opwekking, "Opwekking"),
+        [LiedType.JohannesDeHeer] = new(LiedType.JohannesDeHeer, "Johannes de Heer"),
+        [LiedType.Overig] = new(LiedType.Overig, "Overig")
     };
-    private static Lazy<Dictionary<string, string>> liedbundelenResourceNames = new(() =>
+
+    private static readonly Lazy<Dictionary<string, string>> ResourceNames = new(() =>
     {
         var prefix = $"{typeof(LiedbundelsRepository).Namespace}.Liedbundels.";
         return typeof(LiedbundelsRepository).Assembly.GetManifestResourceNames()
-        .Where(mrn => mrn.StartsWith(prefix) && mrn.EndsWith(".json"))
-        .ToDictionary(k => k.Substring(prefix.Length, k.Length - (5 + prefix.Length)).Replace(")", " "), v => v);
+            .Where(name => name.StartsWith(prefix, StringComparison.Ordinal) && name.EndsWith(".json", StringComparison.Ordinal))
+            .ToDictionary(
+                name => name[prefix.Length..^5].Replace(")", " ", StringComparison.Ordinal),
+                name => name,
+                StringComparer.OrdinalIgnoreCase);
     });
-    private static readonly Lazy<LiedbundelsModelJsonSerializerContext> liedbundelsModelJsonSerializerContext = new(() => new LiedbundelsModelJsonSerializerContext(new JsonSerializerOptions() { PropertyNameCaseInsensitive = true }));
 
-    public bool TryGetLiedType(int input, out LiedType liedType)
-    {
-        logger.LogInformation("Poging om liedtype {input} te bepalen", input);
-        if (liedBundels.TryGetValue(input, out Liedbundel? liedbundel))
-        {
-            logger.LogDebug("Liedtype {input} bepaald, liedbunel: {liedbundel}", input, liedbundel!);
-            liedType = liedbundel!.LiedType;
-            return true;
-        }
-        logger.LogWarning("Liedtype {input} kon niet worden bepaald", input);
-        liedType = LiedType.Onbekend;
-        return false;
-    }
+    private static readonly LiedbundelsModelJsonSerializerContext JsonContext =
+        new(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
-    public async Task<LiedbundelModel?> GetLiedbundelAsync(int liedType)
+    public async Task<LiedbundelModel?> GetLiedbundelAsync(LiedType liedType, CancellationToken cancellationToken = default)
     {
-        if (!liedBundels.ContainsKey(liedType))
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!Liedbundels.TryGetValue(liedType, out var liedbundel))
         {
-            logger.LogWarning("Geen overeenkomstige liedbundel voor {liedType} gevonden", liedType);
+            logger.LogWarning("Geen liedbundel gevonden voor liedtype {LiedType}", liedType);
             return null;
         }
-        string bundelNaam = liedBundels[liedType].Naam;
-        if (cache.TryGetValue(bundelNaam, out LiedbundelModel? result)) return result!;
-        var resName = liedbundelenResourceNames.Value[bundelNaam];
-        using var stream = typeof(LiedbundelsRepository).Assembly.GetManifestResourceStream(resName);
-        result = await JsonSerializer.DeserializeAsync<LiedbundelModel>(stream, liedbundelsModelJsonSerializerContext.Value.LiedbundelModel);
-        cache.Set(bundelNaam, result!);
-        return result!;
+
+        var bundelNaam = liedbundel.Naam;
+        if (cache.TryGetValue<LiedbundelModel>(bundelNaam, out var cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        if (!ResourceNames.Value.TryGetValue(bundelNaam, out var resourceName))
+        {
+            throw new InvalidOperationException($"Ingesloten liedbundelbestand voor '{bundelNaam}' ontbreekt.");
+        }
+
+        await using var stream = typeof(LiedbundelsRepository).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Ingesloten liedbundelbestand '{resourceName}' ontbreekt.");
+        var result = await JsonSerializer.DeserializeAsync(stream, JsonContext.LiedbundelModel, cancellationToken)
+            ?? throw new JsonException($"Liedbundelbestand '{resourceName}' bevat geen gegevens.");
+        cache.Set(bundelNaam, result);
+        return result;
     }
 }

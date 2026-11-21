@@ -1,6 +1,6 @@
-﻿namespace GKU.PortaalApi.Configuration;
+namespace GKU.PortaalApi.Configuration;
 
-public class ApiClientSettings
+public sealed class ApiClientSettings
 {
-    public required string Url { get; set; }
+    public string Url { get; set; } = string.Empty;
 }

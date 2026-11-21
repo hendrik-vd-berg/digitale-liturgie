@@ -14,27 +14,17 @@ Live versie: <https://liturgie.gku-pkn.nl>.
 - Toegankelijk gebruik voor blinde en slechtziende mensen is een productvereiste, geen latere polish.
 - Afkondigingen zijn sinds kort ook beschikbaar via het GKU-portaal. De integratie daarvan is een aanleiding voor de nieuwe versie en kan uitbreiding van `GKUPortaalClient` vereisen.
 - De Bijbel- en liedbundelrepositories zijn overgenomen en naar .NET 11 bijgewerkt. Verwachting is dat ze grotendeels direct herbruikbaar zijn; dit is nog niet inhoudelijk of technisch gevalideerd.
-- Oude service-/factorycode staat in `DigitaleLiturgie/Services/` en de oude interpreters staan in `LiturgieOnderdeelInterpretation/`. Deze code is beschikbaar als functionele referentie; de nieuwe architectuur hoeft de oude structuur niet over te nemen.
+- De Bijbel- en liedbundelrepositories en de interpreters zijn overgenomen als functionele bouwstenen. De webapp-services in `DigitaleLiturgie/Services/` zijn de nieuwe applicatielaag en hoeven de structuur van de oude applicatie niet te volgen.
 
-## Huidige startbestanden (waargenomen)
+## Huidige solution en implementatiestatus
 
-De solution bevat `DigitaleLiturgie` (Razor Pages), `GKUPortaalClient`, `BijbelRepository`, `LiedbundelsRepository`, `LiturgieOnderdeelInterpretation` en `Models`. De webapp is nog de standaard Razor Pages-startpagina. `GKUPortaalClient` bevat al DTO's en API-aanroepen voor diensten en dagen. Er zijn geen testprojecten aangetroffen. Dit bestand is de eerste projectdocumentatie voor de nieuwe versie.
+De solution bevat de Razor Pages-webapp `DigitaleLiturgie` met root namespace `GKU.DigitaleLiturgie.WebApp`, `GKUPortaalClient`, de Bijbel- en liedbundelrepositories, `LiturgieOnderdeelInterpretation`, `Models` en `DigitaleLiturgie.Tests`. De startpagina en de actuele/eerstvolgende liturgie voor de drie kerkgebouwen zijn geïmplementeerd. Historisch zoeken, afkondigingen, weergavevoorkeuren en de brailleleesregel-download maken nog deel uit van de afgesproken scope, maar zijn nog niet gebouwd.
 
-Dit is een inventarisatie van de huidige startbestanden, geen keuze voor de uiteindelijke architectuur. De live versie is alleen referentie voor gedrag; technische keuzes worden opnieuw beoordeeld.
+## Liturgiegegevens en tekstinterpretatie
 
-## Interpretatie van liederen en schriftlezingen: aangetroffen oude code
+`DienstModelFactory` bewaart de ruwe verwijzingen `ScriptureReading` en `ScriptureText` en gebruikt `SchriftlezingInterpreter` plus `BijbeltekstModelFactory` om Bijbelteksten op te halen. `LiedInterpreter` en `LiedtekstModelFactory` verwerken liedverwijzingen en coupletten. Bijbelverwijzing en tekstverwijzing blijven afzonderlijke velden en verzamelingen. Een niet-herkende verwijzing of niet-beschikbare tekst levert een zichtbare melding op dat onderdeel, zodat de rest van de dienst leesbaar blijft. De afgesproken presentatie plaatst lezingen na het vierde lied; de API levert liederen en lezingen wel als afzonderlijke gegevens, dus dit blijft een benadering.
 
-De services in `DigitaleLiturgie/Services/` laten de huidige gegevensstroom zien:
-
-- `DienstModelFactory` bewaart de ruwe verwijzingen `ScriptureReading` en `ScriptureText` bij de dienstgegevens en gebruikt `SchriftlezingInterpreter` om deze om te zetten naar een of meer boek-/hoofdstuk-/versbereiken.
-- `LiturgieOnderdeelModelFactory` haalt bijbelverzen uit `BijbelRepository` aan de hand van die bereiken. De ruwe verwijzingen vormen de kopteksten van de tekstblokken.
-- Liederen worden afzonderlijk verwerkt via `LiedInterpreter` en `LiedbundelsRepository`.
-- De oude factory maakt Bijbelteksten eerst aan en liederen daarna in aparte verzamelingen; deze code bouwt dus niet zelf de uiteindelijke afwisseling van liederen en schriftlezingen. De nieuwe afgesproken plaatsing na het vierde lied is een presentatielaag-/samenstelregel.
-- Als het ophalen van een geïnterpreteerd tekstblok of lied een exception geeft, logt de factory die en laat dat volledige onderdeel weg. De oorspronkelijke dienstverwijzing blijft wel behouden. Dit is waargenomen oud gedrag, geen besluit voor de nieuwe versie.
-
-De parser zelf staat in `LiturgieOnderdeelInterpretation/SchriftlezingInterpreter.cs`. Deze zoekt boeknamen op basis van `BijbelRepository.BijbelboekNamen`, herkent enkele afkortingen/aliassen en zet gevonden hoofdstuk-/versverwijzingen om naar gestructureerde bereiken. `DienstModelFactory` bewaart daarnaast de oorspronkelijke tekst van `ScriptureReading` en `ScriptureText` in het dienstenmodel, zodat toelichtende tekst bij de verwijzing in het overzicht kan blijven staan. De parser bouwt de volledige lezing alleen op voor de herkende verwijzingen.
-
-In de oude factory wordt een fout bij het ophalen van een tekstblok gelogd en wordt dat blok weggelaten; de ruwe verwijzing in de dienstgegevens blijft wel bestaan. **Besluit nieuwe versie:** als een Bijbelverwijzing niet kan worden geïnterpreteerd of de volledige tekst niet kan worden opgehaald, blijft de rest van de dienst bruikbaar en wordt duidelijk gemeld dat de volledige tekst ontbreekt. De ruwe verwijzing blijft zichtbaar. Als een liedtekst niet kan worden gevonden, blijft de rest van de dienst eveneens beschikbaar en wordt gemeld dat de liedtekst ontbreekt. De precieze meldingen worden bij implementatie bepaald. Testdekking voor deze oude interpretercode is niet aangetroffen.
+De interpretatiecode staat in `LiturgieOnderdeelInterpretation/SchriftlezingInterpreter.cs` en `LiedInterpreter.cs`. De tests in `DigitaleLiturgie.Tests` dekken onder meer hoofdstuk-/versbereiken, enkele Bijbelboektitels en aliassen, coupletselectie, foutieve verwijzingen en het behoud van Bijbel- en liedtekst.
 
 ## Architectuurbesluit: servergerenderde Razor Pages
 
@@ -119,11 +109,11 @@ Een rechtstreekse HTTP-controle op `https://gku-api.gku-pkn.nl` liet zien:
 - `GET /services/{id}` geeft HTTP 200;
 - een periodeaanvraag via de `days`-route geeft HTTP 200.
 
-De ontwikkelaar had de `.json`-suffix zelf al verwijderd; de HTTP 500 ontstond toen destijds met de suffixed route werd getest. De suffix-route geeft via de API 404. De huidige broncode in deze repository gebruikt in `ApiClient.GetAsync(Kerk)` de juiste route zonder suffix.
+De ontwikkelaar had de `.json`-suffix zelf al verwijderd; de HTTP 500 ontstond toen destijds met de suffixed route werd getest. De suffix-route geeft via de API 404. De huidige broncode vraagt de route zonder suffix op, valideert dat het antwoord bij het gevraagde kerkgebouw hoort en haalt actuele diensten telkens opnieuw op in plaats van mogelijk verouderde cachedata te tonen. `ServiceDto.DayId` is beschikbaar voor de nog te verifiëren afkondigingskoppeling.
 
 Volgens de ontwikkelaar geeft `services/current/{churchId}` de huidige dienst terug als die er is, anders de eerstvolgende dienst. De kerkpagina toont dus de dienst die de portal voor die kerk als huidig/eerstvolgend aanmerkt; de gebruiker hoeft niet zelf tussen meerdere diensten te kiezen. Als het portaal de dienst niet kan leveren, toont de app een duidelijke foutmelding in plaats van verouderde dienstgegevens.
 
-Voor de nieuwe versie moet het actuele API-contract worden vastgesteld en getest; neem de bestaande routevorm niet automatisch over. Dit is geen implementatiebesluit over de nieuwe client.
+De actuele routevorm is in de nieuwe client gevalideerd met de suffixloze HTTP-route. Test het contract opnieuw als het GKU-portaal wijzigt; neem de oude `.json`-suffix niet over.
 
 ## Historische diensten en afkondigingen: eerste API-controle
 
@@ -185,7 +175,7 @@ De scope is beperkt tot de startpagina, actuele/eerstvolgende liturgie, historis
 
 ## Open punten voor vervolg
 
-- **GKU-portaal:** controleer met echte, niet-lege data of de `dayId` van een afkondiging overeenkomt met die van `services/current/{churchId}` voor dezelfde dienstdag. Historische afkondigingsroutes, betekenis van enum-/weergavevelden en servervolgorde blijven eveneens open.
+- **GKU-portaal:** controleer met echte, niet-lege data of de `dayId` van een afkondiging overeenkomt met die van `services/current/{churchId}` voor dezelfde dienstdag. `ServiceDto.DayId` is opgenomen, maar de afkondigingskoppeling wacht nog op die controle. Historische afkondigingsroutes, betekenis van enum-/weergavevelden en servervolgorde blijven eveneens open.
 - **Contrastkleuren:** controleer de voorgestelde paletten in de daadwerkelijk gerenderde pagina, inclusief links, focus en bediening; pas ze zo nodig aan zonder de bedoelde voorgrond-/achtergrondcombinaties te verliezen.
 - **Toegankelijkheidsvalidatie:** toets de nieuwe UI tegen de bij implementatie meest recente toepasselijke W3C-aanbevelingen; test reflow tot 400%, toetsenbord-/schermlezerbediening en de zelfstandige HTML met de echte brailleleesregel.
-- **Implementatiedetails:** bepaal de exacte tekst van foutmeldingen, de titel in de brailleleesregel-download en de definitieve Docker Hub-repository/tagnaam.
+- **Implementatiedetails:** controleer de toegankelijkheid en formulering van foutmeldingen; bepaal de titel in de brailleleesregel-download en de definitieve Docker Hub-repository/tagnaam.

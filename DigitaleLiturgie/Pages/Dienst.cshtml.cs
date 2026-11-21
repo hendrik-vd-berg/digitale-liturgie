@@ -24,11 +24,16 @@ public class DienstPageModel(DienstService dienstService, ILogger<DienstPageMode
 
         KerkNaam = geselecteerdeKerk == Kerk.Poort ? "De Poort" : geselecteerdeKerk.ToString();
 
+        var cancellationToken = HttpContext.RequestAborted;
         try
         {
-            Dienst = await dienstService.CreateAsync(geselecteerdeKerk);
+            Dienst = await dienstService.CreateAsync(geselecteerdeKerk, cancellationToken);
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
             logger.LogError(exception, "Kon de liturgie voor {Kerk} niet ophalen", geselecteerdeKerk);
             Foutmelding = "De liturgie kan op dit moment niet worden opgehaald. Probeer het later opnieuw.";
