@@ -2,6 +2,7 @@ using BibleRepository = GKU.DigitaleLiturgie.BijbelRepository.BijbelRepository;
 using HymnRepository = GKU.DigitaleLiturgie.LiedbundelsRepository.LiedbundelsRepository;
 using GKU.DigitaleLiturgie.LiturgieOnderdeelInterpretation;
 using GKU.DigitaleLiturgie.Models;
+using GKU.DigitaleLiturgie.WebApp.Models;
 using GKU.DigitaleLiturgie.WebApp.Services;
 using GKU.PortaalApi.Dto;
 using GKU.PortaalApi.Services;
@@ -12,6 +13,43 @@ namespace GKU.DigitaleLiturgie.Tests;
 
 public sealed class CoreBehaviorTests
 {
+    [Fact]
+    public void BrailleHtmlBuilder_FlattensVerseLineBreaksAndKeepsSemanticHeadings()
+    {
+        var dienst = new DienstModel();
+        dienst.Liederen.Add(new LiturgieOnderdeelModel
+        {
+            Koptekst = "Lied <1>",
+            Tekstregels = ["1 Eerste regel\r\n tweede regel\rderde regel\n"]
+        });
+        for (var nummer = 2; nummer <= 5; nummer++)
+        {
+            dienst.Liederen.Add(new LiturgieOnderdeelModel { Koptekst = $"Lied {nummer}", Tekstregels = [] });
+        }
+        dienst.Lezingen.Add(new LiturgieOnderdeelModel
+        {
+            Koptekst = "Johannes 3:16",
+            Tekstregels = ["16. Want alzo lief\nheeft God de wereld"]
+        });
+
+        var html = BrailleHtmlBuilder.Build(dienst, "De Poort", "zondag 1 januari 2026 om 10:00");
+
+        Assert.Contains("<html lang=\"nl\">", html);
+        Assert.Contains("<h1>Liturgie voor brailleleesregel</h1>", html);
+        Assert.Contains("<h3>Lied &lt;1&gt;</h3>", html);
+        Assert.Contains("<p>1 Eerste regel tweede regel derde regel</p>", html);
+        Assert.Contains("<p>16. Want alzo lief heeft God de wereld</p>", html);
+        Assert.True(html.IndexOf("<h3>Lied 4</h3>", StringComparison.Ordinal) < html.IndexOf("<h3>Schriftlezingen en tekstgedeelten</h3>", StringComparison.Ordinal));
+        Assert.True(html.IndexOf("<h3>Schriftlezingen en tekstgedeelten</h3>", StringComparison.Ordinal) < html.IndexOf("<h3>Lied 5</h3>", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void BrailleHtmlBuilder_CreatesChurchAndDateFilename()
+    {
+        Assert.Equal("liturgie-de-poort-2026-01-01.html", BrailleHtmlBuilder.CreateFileName(
+            "De Poort", new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.FromHours(1))));
+    }
+
     [Fact]
     public void CouplettenVerwijzing_EqualityIncludesStartAndEnd()
     {

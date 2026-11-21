@@ -1,0 +1,7 @@
+HTTP/1.1 200 OK
+Content-Length: 7280
+Content-Type: text/html; charset=utf-8
+Date: Sat, 21 Nov 2026 19:41:35 GMT
+Server: Kestrel
+Content-Disposition: attachment; filename=liturgie-de-poort-2026-11-22.html; filename*=UTF-8''liturgie-de-poort-2026-11-22.html
+

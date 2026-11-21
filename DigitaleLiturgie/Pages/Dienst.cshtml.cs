@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using GKU.DigitaleLiturgie.Models;
 using GKU.DigitaleLiturgie.WebApp.Models;
@@ -53,5 +54,15 @@ public class DienstPageModel(DienstService dienstService, ILogger<DienstPageMode
         }
 
         return Page();
+    }
+
+    public async Task<IActionResult> OnGetDownloadAsync(string? kerk, int? id)
+    {
+        var result = await OnGetAsync(kerk, id);
+        if (result is not PageResult || Dienst is null) return result;
+
+        var bestandsnaamKerk = Dienst.KerkNaam ?? KerkNaam;
+        var inhoud = BrailleHtmlBuilder.Build(Dienst, bestandsnaamKerk, TijdstipTekst);
+        return File(Encoding.UTF8.GetBytes(inhoud), "text/html; charset=utf-8", BrailleHtmlBuilder.CreateFileName(bestandsnaamKerk, Dienst.Tijdstip));
     }
 }
