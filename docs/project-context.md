@@ -18,7 +18,7 @@ Live versie: <https://liturgie.gku-pkn.nl>.
 
 ## Huidige solution en implementatiestatus
 
-De solution bevat de Razor Pages-webapp `DigitaleLiturgie` met root namespace `GKU.DigitaleLiturgie.WebApp`, `GKUPortaalClient`, de Bijbel- en liedbundelrepositories, `LiturgieOnderdeelInterpretation`, `Models` en `DigitaleLiturgie.Tests`. De startpagina en de actuele/eerstvolgende liturgie voor de drie kerkgebouwen zijn geïmplementeerd. Historisch zoeken, afkondigingen, weergavevoorkeuren en de brailleleesregel-download maken nog deel uit van de afgesproken scope, maar zijn nog niet gebouwd.
+De solution bevat de Razor Pages-webapp `DigitaleLiturgie` met root namespace `GKU.DigitaleLiturgie.WebApp`, `GKUPortaalClient`, de Bijbel- en liedbundelrepositories, `LiturgieOnderdeelInterpretation`, `Models` en `DigitaleLiturgie.Tests`. De startpagina, de actuele/eerstvolgende liturgie voor de drie kerkgebouwen en het zoeken naar historische diensten (per kerk, jaar en maand) zijn geïmplementeerd. Afkondigingen, weergavevoorkeuren en de brailleleesregel-download maken nog deel uit van de afgesproken scope.
 
 ## Liturgiegegevens en tekstinterpretatie
 

@@ -1,0 +1,95 @@
+@page "/Zoek"
+@model ZoekModel
+@using System.Globalization
+@using GKU.DigitaleLiturgie.Models
+@{
+    ViewData["Title"] = "Historische diensten zoeken";
+    var monthStart = new DateOnly(Model.Jaar, Model.Maand, 1);
+    var previousMonth = monthStart > DateOnly.MinValue ? monthStart.AddMonths(-1) : (DateOnly?)null;
+    var nextMonth = monthStart < new DateOnly(9999, 12, 1) ? monthStart.AddMonths(1) : (DateOnly?)null;
+}
+
+<section aria-labelledby="page-title">
+    <h1 id="page-title">Historische diensten zoeken</h1>
+    <form method="get" aria-label="Zoekfilters voor historische diensten">
+        <div class="search-filters">
+            <div>
+                <label for="kerk">Kerkgebouw</label>
+                <select id="kerk" name="kerk" onchange="this.form.requestSubmit()">
+                    <option value="">Kies een kerkgebouw</option>
+                    @foreach (var kerk in Enum.GetValues<Kerk>())
+                    {
+                        <option value="@kerk" selected="@(Model.GeselecteerdeKerk == kerk)">@(kerk == Kerk.Poort ? "De Poort" : kerk.ToString())</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="jaar">Jaar</label>
+                <input id="jaar" name="jaar" type="number" min="1" max="9999" value="@Model.Jaar" onchange="this.form.requestSubmit()" />
+            </div>
+            <div>
+                <label for="maand">Maand</label>
+                <select id="maand" name="maand" onchange="this.form.requestSubmit()">
+                    @for (var maand = 1; maand <= 12; maand++)
+                    {
+                        <option value="@maand" selected="@(Model.Maand == maand)">@CultureInfo.GetCultureInfo("nl-NL").DateTimeFormat.GetMonthName(maand)</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <noscript><button type="submit">Toon diensten</button></noscript>
+    </form>
+
+    @if (Model.GeselecteerdeKerk is not null)
+    {
+        <nav class="month-navigation" aria-label="Maand navigatie">
+            @if (previousMonth is not null)
+            {
+                <a asp-page="/Zoek" asp-route-kerk="@Model.GeselecteerdeKerk" asp-route-jaar="@previousMonth.Value.Year" asp-route-maand="@previousMonth.Value.Month">Vorige maand</a>
+            }
+            <h2>@Model.MaandNaam @Model.Jaar</h2>
+            @if (nextMonth is not null)
+            {
+                <a asp-page="/Zoek" asp-route-kerk="@Model.GeselecteerdeKerk" asp-route-jaar="@nextMonth.Value.Year" asp-route-maand="@nextMonth.Value.Month">Volgende maand</a>
+            }
+        </nav>
+
+        @if (Model.Foutmelding is not null)
+        {
+            <p class="message-error" role="alert">@Model.Foutmelding</p>
+        }
+        else if (Model.Diensten.Length == 0)
+        {
+            <p>Geen diensten gevonden voor deze maand.</p>
+        }
+        else
+        {
+            <ol class="historical-results" aria-label="Diensten, chronologisch gesorteerd">
+                @foreach (var dienst in Model.Diensten)
+                {
+                    <li>
+                        <article>
+                            <h3><a asp-page="/Dienst" asp-route-id="@dienst.Id">@(dienst.Tijdstip?.ToString("dddd d MMMM yyyy 'om' HH:mm", CultureInfo.GetCultureInfo("nl-NL")) ?? "Datum onbekend")</a></h3>
+                            <dl>
+                                @if (!string.IsNullOrWhiteSpace(dienst.PredikantNaam))
+                                {
+                                    <dt>Voorganger</dt><dd>@dienst.PredikantNaam</dd>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(dienst.Schriftlezing))
+                                {
+                                    <dt>Schriftlezing</dt><dd>@dienst.Schriftlezing</dd>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(dienst.Tekst))
+                                {
+                                    <dt>Tekst</dt><dd>@dienst.Tekst</dd>
+                                }
+                            </dl>
+                        </article>
+                    </li>
+                }
+            </ol>
+        }
+    }
+</section>
+
+<p class="back-link"><a asp-page="/Index">Terug naar de kerkkeuze</a></p>

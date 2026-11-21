@@ -26,7 +26,9 @@ public sealed class DienstService(
         cancellationToken.ThrowIfCancellationRequested();
         logger.LogInformation("Ophalen van dienst {ServiceId}", id);
         var serviceDto = await portaalApiClient.GetServiceByIdAsync(id, cancellationToken);
-        return await dienstModelFactory.CreateAsync(serviceDto, cancellationToken);
+        var dienst = await dienstModelFactory.CreateAsync(serviceDto, cancellationToken);
+        dienst.Tijdstip ??= CreateDateTime(serviceDto.Day?.Date, serviceDto.Time);
+        return dienst;
     }
 
     public async Task<DienstModel[]> FindAsync(Kerk kerk, int year, int month, CancellationToken cancellationToken = default)
@@ -57,7 +59,7 @@ public sealed class DienstService(
             }
         }
 
-        return [.. result];
+        return [.. result.OrderBy(dienst => dienst.Tijdstip ?? DateTimeOffset.MaxValue)];
     }
 
     private static void ValidateKerk(Kerk kerk)

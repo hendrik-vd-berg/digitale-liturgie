@@ -15,19 +15,32 @@ public class DienstPageModel(DienstService dienstService, ILogger<DienstPageMode
     public string? Foutmelding { get; private set; }
     public string? TijdstipTekst => Dienst?.Tijdstip?.ToString("dddd d MMMM yyyy 'om' HH:mm", CultureInfo.GetCultureInfo("nl-NL"));
 
-    public async Task<IActionResult> OnGetAsync(string kerk)
+    public async Task<IActionResult> OnGetAsync(string? kerk, int? id)
     {
-        if (!Enum.TryParse<Kerk>(kerk, true, out var geselecteerdeKerk) || !Enum.IsDefined(typeof(Kerk), geselecteerdeKerk))
+        Kerk? geselecteerdeKerk = null;
+        if (id.HasValue)
         {
-            return NotFound();
+            if (id <= 0) return NotFound();
+            KerkNaam = "historische dienst";
         }
+        else
+        {
+            if (!Enum.TryParse<Kerk>(kerk, true, out var parsedKerk) || !Enum.IsDefined(typeof(Kerk), parsedKerk))
+            {
+                return NotFound();
+            }
 
-        KerkNaam = geselecteerdeKerk == Kerk.Poort ? "De Poort" : geselecteerdeKerk.ToString();
+            geselecteerdeKerk = parsedKerk;
+            KerkNaam = parsedKerk == Kerk.Poort ? "De Poort" : parsedKerk.ToString();
+        }
 
         var cancellationToken = HttpContext.RequestAborted;
         try
         {
-            Dienst = await dienstService.CreateAsync(geselecteerdeKerk, cancellationToken);
+            Dienst = id.HasValue
+                ? await dienstService.CreateAsync(id.Value, cancellationToken)
+                : await dienstService.CreateAsync(geselecteerdeKerk!.Value, cancellationToken);
+            if (id.HasValue) KerkNaam = Dienst.KerkNaam ?? KerkNaam;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -35,7 +48,7 @@ public class DienstPageModel(DienstService dienstService, ILogger<DienstPageMode
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
-            logger.LogError(exception, "Kon de liturgie voor {Kerk} niet ophalen", geselecteerdeKerk);
+            logger.LogError(exception, "Kon liturgie voor kerk {Kerk} of dienst {ServiceId} niet ophalen", geselecteerdeKerk, id);
             Foutmelding = "De liturgie kan op dit moment niet worden opgehaald. Probeer het later opnieuw.";
         }
 

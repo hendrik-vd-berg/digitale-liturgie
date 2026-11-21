@@ -167,6 +167,42 @@ public sealed class CoreBehaviorTests
     }
 
     [Fact]
+    public async Task DienstService_FindsServicesInChronologicalOrder()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var days = new[]
+        {
+            new DateDto(new DateTimeOffset(2026, 2, 2, 0, 0, 0, TimeSpan.Zero),
+                [CreateService(id: 3, time: new TimeDto(10, 0, null)), CreateService(id: 2, time: new TimeDto(9, 0, null))]),
+            new DateDto(new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero),
+                [CreateService(id: 1, time: new TimeDto(11, 0, null))])
+        };
+        var service = new DienstService(NullLogger<DienstService>.Instance,
+            new FakePortaalApiClient(days), CreateDienstModelFactory(cache));
+
+        var results = await service.FindAsync(Kerk.Poort, 2026, 2);
+
+        Assert.Equal([1, 2, 3], results.Select(dienst => dienst.Id));
+    }
+
+    [Fact]
+    public async Task DienstService_UsesDayAndTimeWhenHistoricalServiceHasNoDateTime()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var date = new DateTimeOffset(2026, 1, 4, 0, 0, 0, TimeSpan.Zero);
+        var serviceDto = CreateService(time: new TimeDto(10, 0, null), id: 123) with
+        {
+            Day = new DayDto(date, null, null, null, null)
+        };
+        var service = new DienstService(NullLogger<DienstService>.Instance,
+            new FakePortaalApiClient([], serviceDto), CreateDienstModelFactory(cache));
+
+        var result = await service.CreateAsync(123);
+
+        Assert.Equal(new DateTimeOffset(2026, 1, 4, 10, 0, 0, TimeSpan.FromHours(1)), result.Tijdstip);
+    }
+
+    [Fact]
     public async Task DienstService_ForwardsCancellationTokenToPortalClient()
     {
         using var cache = new MemoryCache(new MemoryCacheOptions());
@@ -203,8 +239,9 @@ public sealed class CoreBehaviorTests
     private static ServiceDto CreateService(
         string? scriptureReading = null,
         string? scriptureText = null,
-        TimeDto? time = null) => new(
-            Id: 1,
+        TimeDto? time = null,
+        int id = 1) => new(
+            Id: id,
             Day: null,
             DateTime: null,
             Time: time,
@@ -224,7 +261,7 @@ public sealed class CoreBehaviorTests
             YoutubeUrl: null,
             Songs: null);
 
-    private sealed class FakePortaalApiClient(DateDto[] days) : IPortaalApiClient
+    private sealed class FakePortaalApiClient(DateDto[] days, ServiceDto? serviceDto = null) : IPortaalApiClient
     {
         public CancellationToken LastCancellationToken { get; private set; }
 
@@ -237,7 +274,7 @@ public sealed class CoreBehaviorTests
         public Task<ServiceDto> GetServiceByIdAsync(int serviceId, CancellationToken cancellationToken = default)
         {
             LastCancellationToken = cancellationToken;
-            return Task.FromResult(CreateService());
+            return Task.FromResult(serviceDto ?? CreateService(id: serviceId));
         }
 
         public Task<DateDto[]> GetDaysAsync(Kerk kerk, DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken = default)

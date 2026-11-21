@@ -6,7 +6,7 @@ using GKU.PortaalApi.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options => options.Conventions.AddPageRoute("/Dienst", "/dienst/{id:int}"));
 builder.Services.AddMemoryCache();
 builder.Services.AddGkuPortaalApiClient();
 builder.Services.AddBijbelRepository();

@@ -83,10 +83,88 @@ main {
   font-size: 1.125rem;
 }
 
-.church-chooser h2 {
+.church-chooser h2,
+.historical-search-link h2 {
   margin-block: 0 1rem;
   color: #173c32;
   font-size: 1.6rem;
+}
+
+.historical-search-link {
+  margin-block-start: 2rem;
+}
+
+.search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+  margin-block: 1.5rem;
+}
+
+.search-filters label {
+  display: block;
+  font-weight: 700;
+}
+
+.search-filters select,
+.search-filters input {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
+  color: #1b2925;
+  background: #fff;
+  border: 1px solid #526b62;
+  border-radius: 0.25rem;
+}
+
+.month-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-block: 2rem 1rem;
+}
+
+.month-navigation h2 {
+  margin: 0;
+  color: #173c32;
+}
+
+.historical-results {
+  max-width: 52rem;
+  padding-inline-start: 1.5rem;
+}
+
+.historical-results li {
+  padding-inline-start: 0.5rem;
+  margin-block: 1rem;
+}
+
+.historical-results article {
+  padding: 1rem;
+  background: #fff;
+  border-inline-start: 0.25rem solid #3a9880;
+}
+
+.historical-results h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+}
+
+.historical-results dl {
+  display: grid;
+  grid-template-columns: minmax(7rem, auto) 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+
+.historical-results dt {
+  font-weight: 700;
+}
+
+.historical-results dd {
+  margin: 0;
 }
 
 .church-grid {
