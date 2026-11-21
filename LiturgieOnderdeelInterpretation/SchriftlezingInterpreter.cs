@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text.RegularExpressions;
 using GKU.DigitaleLiturgie.BijbelRepository;
 using GKU.DigitaleLiturgie.Models;
 using Microsoft.Extensions.Logging;
@@ -17,7 +18,7 @@ public sealed class SchriftlezingInterpreter(ILogger<SchriftlezingInterpreter> l
 		ArgumentException.ThrowIfNullOrWhiteSpace(input);
 		logger.LogDebug("Interpreteren van schriftlezing {Input}", input);
 		List<Schriftlezing> result = new();
-		input = input.Trim();
+		input = Regex.Replace(input.Trim(), @"\ben\b", ",", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 		var boekNamenPositions = FindBoeknamen(input).ToArray();
 		for (int i = boekNamenPositions.Length - 1; i >= 0; i--)
 		{

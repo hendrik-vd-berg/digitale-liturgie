@@ -102,6 +102,7 @@ public sealed class CoreBehaviorTests
     [Theory]
     [InlineData("Johannes 3:16-4:2", "Johannes 3:16-4:2")]
     [InlineData("Psalmen 23:1, 3", "Psalmen 23:1, 23:3")]
+    [InlineData("Prediker 3: 10-14 en 18-22", "Prediker 3:10-14, 3:18-22")]
     public void ScriptureInterpreter_PreservesRangesAndCommaSeparatedVerses(string input, string expected)
     {
         using var cache = new MemoryCache(new MemoryCacheOptions());
@@ -151,6 +152,25 @@ public sealed class CoreBehaviorTests
         Assert.Single(result.Teksten);
         Assert.Contains("3:16.", result.Lezingen.Single().Tekstregels[0]);
         Assert.Contains("3:17.", result.Teksten.Single().Tekstregels[0]);
+    }
+
+    [Fact]
+    public async Task DienstModelFactory_IncludesAllScriptureRangesAndRepeatsChapterOnlyWhenItChanges()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var factory = CreateDienstModelFactory(cache);
+        var service = CreateService(
+            scriptureReading: "Prediker 3: 10-14 en 18-22 en 4:1-2 en Johannes 1:1-2",
+            scriptureText: "Prediker 3:11");
+
+        var result = await factory.CreateAsync(service);
+
+        var gelezenVerzen = result.Lezingen.First().Tekstregels;
+        Assert.Equal(
+            ["3:10.", "11.", "12.", "13.", "14.", "18.", "19.", "20.", "21.", "22.", "4:1.", "2."],
+            gelezenVerzen.Select(regel => regel[..(regel.IndexOf(". ", StringComparison.Ordinal) + 1)]));
+        Assert.StartsWith("1:1.", result.Lezingen.Last().Tekstregels[0]);
+        Assert.StartsWith("3:11.", Assert.Single(Assert.Single(result.Teksten).Tekstregels));
     }
 
     [Fact]
