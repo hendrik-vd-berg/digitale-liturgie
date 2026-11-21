@@ -18,7 +18,9 @@ public sealed class DienstService(
         ValidateKerk(kerk);
         logger.LogInformation("Ophalen van actuele dienst voor kerk {Kerk}", kerk);
         var serviceDto = await portaalApiClient.GetAsync(kerk, cancellationToken);
-        return await dienstModelFactory.CreateAsync(serviceDto, cancellationToken);
+        var dienst = await dienstModelFactory.CreateAsync(serviceDto, cancellationToken);
+        await AddAnnouncementsAsync(serviceDto, dienst, cancellationToken);
+        return dienst;
     }
 
     public async Task<DienstModel> CreateAsync(int id, CancellationToken cancellationToken = default)
@@ -29,6 +31,32 @@ public sealed class DienstService(
         var dienst = await dienstModelFactory.CreateAsync(serviceDto, cancellationToken);
         dienst.Tijdstip ??= CreateDateTime(serviceDto.Day?.Date, serviceDto.Time);
         return dienst;
+    }
+
+    private async Task AddAnnouncementsAsync(ServiceDto serviceDto, DienstModel dienst, CancellationToken cancellationToken)
+    {
+        if (serviceDto.DayId is not int dayId || serviceDto.ChurchId is not int churchId || !Enum.IsDefined(typeof(Kerk), churchId))
+        {
+            return;
+        }
+
+        try
+        {
+            var announcements = await portaalApiClient.GetAnnouncementsTodayAsync((Kerk)churchId, cancellationToken);
+            foreach (var announcement in announcements.Where(announcement => announcement.DayId == dayId))
+            {
+                dienst.Afkondigingen.Add(announcement);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or System.Text.Json.JsonException or OperationCanceledException)
+        {
+            logger.LogWarning(exception, "Afkondigingen voor kerk-ID {ChurchId} konden niet worden opgehaald", churchId);
+            dienst.AfkondigingenNietBeschikbaar = true;
+        }
     }
 
     public async Task<DienstModel[]> FindAsync(Kerk kerk, int year, int month, CancellationToken cancellationToken = default)

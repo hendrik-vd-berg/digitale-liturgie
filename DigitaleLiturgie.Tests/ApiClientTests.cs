@@ -82,6 +82,22 @@ public sealed class ApiClientTests
     }
 
     [Fact]
+    public async Task GetAnnouncementsTodayAsync_UsesProductionRouteAndDeserializesTestShape()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var handler = new RecordingJsonHandler("[{\"id\":-1,\"title\":\"Zondagschool\",\"text\":\"Vanmiddag\",\"dayId\":0}]");
+        using var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://api.example/") };
+        var client = new ApiClient(NullLogger<ApiClient>.Instance, httpClient, cache);
+
+        var announcements = await client.GetAnnouncementsTodayAsync(Kerk.Poort);
+
+        Assert.Equal("/announcements/today/1", handler.RequestUri!.PathAndQuery);
+        Assert.Single(announcements);
+        Assert.Equal("Zondagschool", announcements[0].Title);
+        Assert.Equal(0, announcements[0].DayId);
+    }
+
+    [Fact]
     public async Task GetDaysAsync_RejectsNullItemsInsteadOfReturningNullableDays()
     {
         using var cache = new MemoryCache(new MemoryCacheOptions());
@@ -150,5 +166,19 @@ public sealed class ApiClientTests
             {
                 Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json")
             });
+    }
+
+    private sealed class RecordingJsonHandler(string json) : HttpMessageHandler
+    {
+        public Uri? RequestUri { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            RequestUri = request.RequestUri;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json")
+            });
+        }
     }
 }

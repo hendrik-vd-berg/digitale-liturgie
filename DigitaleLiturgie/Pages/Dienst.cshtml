@@ -54,6 +54,24 @@ else if (dienst is not null)
             </dl>
         </section>
 
+        @if (dienst.AfkondigingenNietBeschikbaar)
+        {
+            <p class="message-error" role="alert">De afkondigingen kunnen op dit moment niet worden opgehaald.</p>
+        }
+        @if (dienst.Afkondigingen.Count > 0)
+        {
+            <section aria-labelledby="afkondigingen">
+                <h2 id="afkondigingen">Afkondigingen</h2>
+                @foreach (var afkondiging in dienst.Afkondigingen)
+                {
+                    <details class="announcement">
+                        <summary>@(string.IsNullOrWhiteSpace(afkondiging.Title) ? "Afkondiging" : afkondiging.Title)</summary>
+                        <p>@afkondiging.Text</p>
+                    </details>
+                }
+            </section>
+        }
+
         <section aria-labelledby="liturgie">
             <h2 id="liturgie">Liturgie</h2>
             @if (liederen.Count == 0 && lezingen.Count == 0 && teksten.Count == 0)

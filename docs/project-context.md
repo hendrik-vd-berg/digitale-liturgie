@@ -12,13 +12,13 @@ Live versie: <https://liturgie.gku-pkn.nl>.
 - De live versie mag worden geraadpleegd om bestaand gedrag en functionaliteit te begrijpen.
 - De huidige technische opzet is geen blauwdruk: ontwerp de nieuwe versie kritisch en modern, met zo min mogelijk historische bagage.
 - Toegankelijk gebruik voor blinde en slechtziende mensen is een productvereiste, geen latere polish.
-- Afkondigingen zijn sinds kort ook beschikbaar via het GKU-portaal. De integratie daarvan is een aanleiding voor de nieuwe versie en kan uitbreiding van `GKUPortaalClient` vereisen.
+- Afkondigingen zijn beschikbaar via het GKU-portaal en worden door de nieuwe versie opgehaald via `GKUPortaalClient`.
 - De Bijbel- en liedbundelrepositories zijn overgenomen en naar .NET 11 bijgewerkt. Verwachting is dat ze grotendeels direct herbruikbaar zijn; dit is nog niet inhoudelijk of technisch gevalideerd.
 - De Bijbel- en liedbundelrepositories en de interpreters zijn overgenomen als functionele bouwstenen. De webapp-services in `DigitaleLiturgie/Services/` zijn de nieuwe applicatielaag en hoeven de structuur van de oude applicatie niet te volgen.
 
 ## Huidige solution en implementatiestatus
 
-De solution bevat de Razor Pages-webapp `DigitaleLiturgie` met root namespace `GKU.DigitaleLiturgie.WebApp`, `GKUPortaalClient`, de Bijbel- en liedbundelrepositories, `LiturgieOnderdeelInterpretation`, `Models` en `DigitaleLiturgie.Tests`. De startpagina, de actuele/eerstvolgende liturgie voor de drie kerkgebouwen en het zoeken naar historische diensten (per kerk, jaar en maand) zijn geïmplementeerd. Afkondigingen, weergavevoorkeuren en de brailleleesregel-download maken nog deel uit van de afgesproken scope.
+De solution bevat de Razor Pages-webapp `DigitaleLiturgie` met root namespace `GKU.DigitaleLiturgie.WebApp`, `GKUPortaalClient`, de Bijbel- en liedbundelrepositories, `LiturgieOnderdeelInterpretation`, `Models` en `DigitaleLiturgie.Tests`. De startpagina, de actuele/eerstvolgende liturgie voor de drie kerkgebouwen, historisch zoeken en de weergave van datum-passende afkondigingen zijn geïmplementeerd. Weergavevoorkeuren en de brailleleesregel-download maken nog deel uit van de afgesproken scope.
 
 ## Liturgiegegevens en tekstinterpretatie
 
@@ -131,18 +131,18 @@ De opgegeven route `GET /announcements/today/{churchId}` werkt voor kerk-ID's 1,
 
 #### Verkenning van mogelijke historische afkondigingsroutes
 
-Voor Bethelkerk op 15 november 2026 gaf `days?churchId=3&startDate=15-11-2026&endDate=15-11-2026` `dayId=1397` terug. De voorgestelde route `/announcements/day/1397/{kerkId}` gaf voor kerk-ID's 1, 2 en 3 HTTP 404. Ook enkele nabije routevormen (`/announcements/day/1397`, `/announcements/day/3/1397`, `/announcements/1397/3`, `/announcements/3/1397` en queryvarianten met `dayId=1397`) leverden geen openbare historische lijst op: de meeste gaven 404; `/announcements` en `/announcements/1397` gaven HTTP 401 zonder authenticatie. De betekenis van de 401-respons is niet vast te stellen zonder API-contract of geldige autorisatie; ook `GET /announcements?dayId=1397&churchId=3` gaf HTTP 401. Dit bewijst dus niet dat historische afkondigingen bestaan of ontbreken.
+De gebruiker heeft bevestigd dat historische afkondigingen bewust zijn afgeschermd en niet toegankelijk zijn vanwege AVG/privacy. De eerder verkende historische routes gaven geen openbare lijst; dit is dus geen ontbrekende feature die met alternatieve routevarianten moet worden omzeild. Vraag en toon afkondigingen alleen voor actuele diensten via `/announcements/today/{churchId}`; historische liturgieën krijgen geen afkondigingen.
 
-De API-routes en voorbeeldrespons zijn deels verkend; de volledige afkondigingscontracten, betekenis van velden, sortering en foutgedrag blijven open. De gebruiker wil bij het ophalen van een dienst via `services/current/{churchId}` of `services/{serviceId}` ook `announcements/today/{churchId}` opvragen. Volgens de huidige kennis van de gebruiker bevat iedere afkondiging een `dayId` dat overeenkomt met de `dayId` van `services/current/{churchId}` voor dezelfde dienstdag; een afwijkende `dayId` duidt volgens deze verwachting op een andere dag. Dit moet nog worden gecontroleerd zodra de API echte, niet-lege afkondigingen levert. De voorbeeldrespons (`dayId=0`, `day=null`) bevestigt de relatie niet. Als de controle slaagt, koppelt de app afkondigingen op gelijke `dayId`; historische afkondigingen zijn nog niet aangetoond.
+De app haalt bij het laden van actuele diensten `announcements/today/{churchId}` op, zonder `test=true`, en toont alleen afkondigingen waarvan `dayId` overeenkomt met dat van de dienst. Historische diensten vragen geen afkondigingen op: historische gegevens zijn om AVG/privacy-redenen bewust afgeschermd. De testrespons (`?test=true`) bevat zes voorbeelditems met `dayId=0`; de gewone route gaf bij controle een lege lijst. Daarmee is de contractstructuur te testen, maar de koppeling met echte niet-lege productiegegevens nog niet bevestigd. Betekenis van enum-/weergavevelden, kerkfiltering, sortering en serverfoutgedrag blijven open.
 
 ## Liturgie lezen, afkondigingen en bewaren
 
 ### Op de liturgiepagina
 
-- Afkondigingen worden aangeboden op dezelfde pagina als de liturgie van de dienst, alleen wanneer hun `dayId` overeenkomt met de `dayId` van de opgehaalde dienst. Deze koppelregel wordt nog met niet-lege productiegegevens gecontroleerd; een afwijkende `dayId` betekent volgens de huidige verwachting een andere dag.
+- Afkondigingen worden bij actuele diensten op dezelfde pagina als de liturgie getoond, alleen wanneer hun `dayId` overeenkomt met de `dayId` van de opgehaalde dienst. Historische diensten krijgen geen afkondigingen vanwege de privacy-afscherming. De vergelijking is geïmplementeerd, maar nog niet met niet-lege productiegegevens bevestigd.
 - Bij een overeenkomstige `dayId` staan de GKU-portaalafkondigingen onder de dienstgegevens en vóór het eerste lied. Het gaat doorgaans om aangekondigde activiteiten die vóór de dienst op de beamer worden getoond.
 - Deze portaalafkondigingen zijn iets anders dan de mondelinge afkondigingen die na het intochtslied in de kerk worden voorgelezen. Die mondelinge afkondigingen komen niet uit het portaal en worden niet door de app weergegeven.
-- Op de webpagina wordt iedere afkondiging als inklapbaar item aangeboden: de titel is zichtbaar en activeren vouwt de tekst open. De bediening moet bruikbaar zijn met toetsenbord, schermlezer en aanraking. Een native HTML-disclosure (`<details>` met `<summary>`) is een kandidaat omdat die zonder eigen JavaScript een semantische open/dicht-bediening biedt; dit moet in de gekozen browsers en schermlezers worden getest.
+- Op de webpagina wordt iedere afkondiging als inklapbaar native HTML-item (`<details>` met `<summary>`) aangeboden: de titel is zichtbaar en activeren vouwt de tekst open. De bediening is toetsenbordbedienbaar; browser- en schermlezercontrole blijft onderdeel van de toegankelijkheidsvalidatie.
 - Als het portaal de afkondigingen tijdelijk niet kan leveren, blijft de liturgie zichtbaar en krijgt de gebruiker een duidelijke melding dat de afkondigingen niet beschikbaar zijn.
 - Als het ophalen slaagt maar geen afkondigingen oplevert met dezelfde `dayId` als de dienst (lege lijst of afwijkende `dayId`), laat de app de afkondigingen en de sectie weg; toon dan geen melding. De gebruiker kan later de pagina herladen om opnieuw te controleren. Een fout bij het ophalen blijft wel een afzonderlijke melding geven.
 
@@ -160,7 +160,7 @@ De API levert liederen en schriftlezing/tekst als afzonderlijke gegevens; een ex
 ### Bewaren voor later gebruik / brailleleesregel
 
 - Gebruikers moeten de liturgie kunnen opslaan als een bestand om te lezen met bijvoorbeeld een brailleleesregel. De download is beschikbaar bij zowel de huidige/eerstvolgende dienst als bij historische diensten.
-- Het bestand bevat de volledige liturgie en de bijbehorende afkondigingen als er afkondigingen beschikbaar zijn met dezelfde `dayId` als de dienst. Bij een lege lijst of niet-overeenkomende `dayId` worden ze weggelaten.
+- Het bestand bevat de volledige liturgie en (alleen bij actuele diensten) de afkondigingen met dezelfde `dayId` als de dienst. Historische afkondigingen zijn om AVG/privacy-redenen niet toegankelijk; bij een lege lijst of niet-overeenkomende `dayId` worden afkondigingen weggelaten.
 - Het bestand is een zelfstandige, sobere leesversie zonder site-navigatie of links naar andere diensten. Het gebruikt niet de persoonlijke tekstgrootte- of contrastinstellingen van de website.
 - De downloadactie heeft het duidelijke label **‘Download voor brailleleesregel’**.
 - De bestandsnaam bevat de kerk en de dienstdatum, zodat meerdere downloads herkenbaar blijven.
@@ -175,7 +175,7 @@ De scope is beperkt tot de startpagina, actuele/eerstvolgende liturgie, historis
 
 ## Open punten voor vervolg
 
-- **GKU-portaal:** controleer met echte, niet-lege data of de `dayId` van een afkondiging overeenkomt met die van `services/current/{churchId}` voor dezelfde dienstdag. `ServiceDto.DayId` is opgenomen, maar de afkondigingskoppeling wacht nog op die controle. Historische afkondigingsroutes, betekenis van enum-/weergavevelden en servervolgorde blijven eveneens open.
+- **GKU-portaal:** controleer met echte, niet-lege data of de geïmplementeerde `dayId`-koppeling klopt en of afkondigingen per kerk gefilterd worden. Historische afkondigingsroutes, betekenis van enum-/weergavevelden en servervolgorde blijven eveneens open.
 - **Contrastkleuren:** controleer de voorgestelde paletten in de daadwerkelijk gerenderde pagina, inclusief links, focus en bediening; pas ze zo nodig aan zonder de bedoelde voorgrond-/achtergrondcombinaties te verliezen.
 - **Toegankelijkheidsvalidatie:** toets de nieuwe UI tegen de bij implementatie meest recente toepasselijke W3C-aanbevelingen; test reflow tot 400%, toetsenbord-/schermlezerbediening en de zelfstandige HTML met de echte brailleleesregel.
 - **Implementatiedetails:** controleer de toegankelijkheid en formulering van foutmeldingen; bepaal de titel in de brailleleesregel-download en de definitieve Docker Hub-repository/tagnaam.

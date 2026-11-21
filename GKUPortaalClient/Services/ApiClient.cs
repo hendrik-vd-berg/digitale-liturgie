@@ -11,6 +11,7 @@ public sealed class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, 
 {
     private static readonly ServiceDtoJsonSerializerContext ServiceJson = new(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
     private static readonly DateDtoJsonSerializerContext DateJson = new(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+    private static readonly AnnouncementDtoJsonSerializerContext AnnouncementJson = new(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
     private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
 
     public async Task<ServiceDto> GetAsync(Kerk kerk, CancellationToken cancellationToken = default)
@@ -39,6 +40,24 @@ public sealed class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, 
             throw new JsonException($"Het GKU-portaal retourneerde een ander dienst-ID dan {serviceId}.");
         }
         return service;
+    }
+
+    public async Task<AnnouncementDto[]> GetAnnouncementsTodayAsync(Kerk kerk, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var query = $"announcements/today/{(int)kerk}";
+        logger.LogInformation("Ophalen van afkondigingen voor kerk {Kerk}", kerk);
+
+        using var response = await httpClient.GetAsync(query, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        var announcements = await JsonSerializer.DeserializeAsync(stream, AnnouncementJson.AnnouncementDtoArray, cancellationToken);
+        if (announcements is null || announcements.Any(announcement => announcement is null))
+        {
+            throw new JsonException("Het GKU-portaal retourneerde geen geldige lijst met afkondigingen.");
+        }
+
+        return announcements;
     }
 
     public async Task<DateDto[]> GetDaysAsync(Kerk kerk, DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken = default)

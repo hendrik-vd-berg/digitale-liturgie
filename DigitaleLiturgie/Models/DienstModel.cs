@@ -16,4 +16,7 @@ public class DienstModel
 	public ICollection<LiturgieOnderdeelModel> Teksten { get; } = [];
 	public ICollection<LiturgieOnderdeelModel> Liederen { get; } = [];
     public int? Id { get; internal set; }
+    public int? DayId { get; internal set; }
+    public ICollection<GKU.PortaalApi.Dto.AnnouncementDto> Afkondigingen { get; } = [];
+    public bool AfkondigingenNietBeschikbaar { get; internal set; }
 }

@@ -19,6 +19,7 @@ public sealed class DienstModelFactory(
         return new DienstModel
         {
             Id = serviceDto.Id,
+            DayId = serviceDto.DayId,
             Collecte = serviceDto.Day?.Offertory,
             DagOmschrijving = serviceDto.Day?.Description,
             KerkNaam = serviceDto.Church?.Name,

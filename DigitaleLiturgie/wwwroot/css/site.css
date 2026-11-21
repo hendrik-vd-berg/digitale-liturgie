@@ -309,6 +309,31 @@ main {
   max-width: 50rem;
 }
 
+.announcement {
+  max-width: 50rem;
+  margin-block: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border: 1px solid #a9c1b9;
+  border-radius: 0.25rem;
+}
+
+.announcement summary {
+  color: #173c32;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.announcement summary:focus-visible {
+  outline: 3px solid #064f3e;
+  outline-offset: 3px;
+}
+
+.announcement p {
+  margin-block: 0.75rem 0;
+  white-space: pre-line;
+}
+
 .service-item p {
   max-width: 72ch;
   margin-block: 0 0.75rem;

@@ -203,6 +203,52 @@ public sealed class CoreBehaviorTests
     }
 
     [Fact]
+    public async Task DienstService_IncludesOnlyAnnouncementsForTheServiceDay()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var serviceDto = CreateService() with { DayId = 1398 };
+        var apiClient = new FakePortaalApiClient([], serviceDto,
+        [
+            new AnnouncementDto(-1, "Vandaag", "Tekst", 1398),
+            new AnnouncementDto(-2, "Andere dag", "Tekst", 1397)
+        ]);
+        var service = new DienstService(NullLogger<DienstService>.Instance, apiClient, CreateDienstModelFactory(cache));
+
+        var result = await service.CreateAsync(Kerk.Poort);
+
+        Assert.Equal(1398, result.DayId);
+        Assert.Equal("Vandaag", Assert.Single(result.Afkondigingen).Title);
+        Assert.Equal(Kerk.Poort, apiClient.LastAnnouncementChurch);
+    }
+
+    [Fact]
+    public async Task DienstService_DoesNotRequestAnnouncementsForHistoricalServices()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var apiClient = new FakePortaalApiClient([], CreateService(id: 123) with { DayId = 1398 },
+            [new AnnouncementDto(-1, "Actueel", "Tekst", 1398)]);
+        var service = new DienstService(NullLogger<DienstService>.Instance, apiClient, CreateDienstModelFactory(cache));
+
+        var result = await service.CreateAsync(123);
+
+        Assert.Empty(result.Afkondigingen);
+        Assert.Null(apiClient.LastAnnouncementChurch);
+    }
+
+    [Fact]
+    public async Task DienstService_KeepsServiceAvailableWhenAnnouncementsFail()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var apiClient = new FakePortaalApiClient([], CreateService() with { DayId = 1398 }, announcementsUnavailable: true);
+        var service = new DienstService(NullLogger<DienstService>.Instance, apiClient, CreateDienstModelFactory(cache));
+
+        var result = await service.CreateAsync(Kerk.Poort);
+
+        Assert.True(result.AfkondigingenNietBeschikbaar);
+        Assert.Equal(1, result.Id);
+    }
+
+    [Fact]
     public async Task DienstService_ForwardsCancellationTokenToPortalClient()
     {
         using var cache = new MemoryCache(new MemoryCacheOptions());
@@ -261,20 +307,33 @@ public sealed class CoreBehaviorTests
             YoutubeUrl: null,
             Songs: null);
 
-    private sealed class FakePortaalApiClient(DateDto[] days, ServiceDto? serviceDto = null) : IPortaalApiClient
+    private sealed class FakePortaalApiClient(
+        DateDto[] days,
+        ServiceDto? serviceDto = null,
+        AnnouncementDto[]? announcements = null,
+        bool announcementsUnavailable = false) : IPortaalApiClient
     {
         public CancellationToken LastCancellationToken { get; private set; }
+        public Kerk? LastAnnouncementChurch { get; private set; }
 
         public Task<ServiceDto> GetAsync(Kerk kerk, CancellationToken cancellationToken = default)
         {
             LastCancellationToken = cancellationToken;
-            return Task.FromResult(CreateService());
+            return Task.FromResult(serviceDto ?? CreateService());
         }
 
         public Task<ServiceDto> GetServiceByIdAsync(int serviceId, CancellationToken cancellationToken = default)
         {
             LastCancellationToken = cancellationToken;
             return Task.FromResult(serviceDto ?? CreateService(id: serviceId));
+        }
+
+        public Task<AnnouncementDto[]> GetAnnouncementsTodayAsync(Kerk kerk, CancellationToken cancellationToken = default)
+        {
+            LastCancellationToken = cancellationToken;
+            LastAnnouncementChurch = kerk;
+            if (announcementsUnavailable) throw new HttpRequestException();
+            return Task.FromResult(announcements ?? []);
         }
 
         public Task<DateDto[]> GetDaysAsync(Kerk kerk, DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken = default)
