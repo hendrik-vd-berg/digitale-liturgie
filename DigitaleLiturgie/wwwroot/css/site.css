@@ -73,21 +73,21 @@ main {
 .home-intro h1 {
   margin: 0 0 1rem;
   color: #173c32;
-  font-size: clamp(2rem, 5vw, 3rem);
+  font-size: clamp(2em, 5vw, 3em);
   line-height: 1.2;
 }
 
 .home-intro p {
   max-width: 52rem;
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1.125em;
 }
 
 .church-chooser h2,
 .historical-search-link h2 {
   margin-block: 0 1rem;
   color: #173c32;
-  font-size: 1.6rem;
+  font-size: 1.6em;
 }
 
 .historical-search-link {
@@ -109,7 +109,9 @@ main {
 
 .search-filters select,
 .search-filters input {
+  max-width: 100%;
   min-height: 2.75rem;
+  font: inherit;
   padding: 0.4rem 0.65rem;
   color: #1b2925;
   background: #fff;
@@ -149,7 +151,7 @@ main {
 
 .historical-results h3 {
   margin: 0 0 0.75rem;
-  font-size: 1.2rem;
+  font-size: 1.2em;
 }
 
 .historical-results dl {
@@ -215,7 +217,7 @@ main {
 
 .church-name {
   color: #173c32;
-  font-size: 1.35rem;
+  font-size: 1.35em;
   font-weight: 700;
 }
 
@@ -249,30 +251,30 @@ main {
 .service-heading h1 {
   margin: 0 0 0.5rem;
   color: #173c32;
-  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-size: clamp(2em, 5vw, 2.75em);
 }
 
 .service-date {
   margin-block: 0 2rem;
-  font-size: 1.2rem;
+  font-size: 1.2em;
   font-weight: 600;
 }
 
 .service-page h2 {
   margin-block: 2rem 0.75rem;
   color: #173c32;
-  font-size: 1.6rem;
+  font-size: 1.6em;
 }
 
 .service-page h3 {
   margin-block: 1.5rem 0.5rem;
   color: #173c32;
-  font-size: 1.25rem;
+  font-size: 1.25em;
 }
 
 .service-page h4 {
   margin-block: 1rem 0.35rem;
-  font-size: 1.1rem;
+  font-size: 1.1em;
 }
 
 .service-details {
@@ -331,5 +333,127 @@ main {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+.display-settings {
+  margin-block: 0 1.5rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border: 1px solid #a9c1b9;
+  border-radius: 0.5rem;
+}
+
+.display-settings summary {
+  width: fit-content;
+  color: #173c32;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.display-settings-content,
+.display-settings fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.display-settings-content {
+  padding-block-start: 0.75rem;
+}
+
+.display-settings fieldset {
+  padding: 0;
+  border: 0;
+}
+
+.display-settings legend {
+  float: none;
+  width: auto;
+  margin: 0;
+  font-weight: 700;
+}
+
+.display-settings button,
+.display-settings select {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
+  color: #1b2925;
+  background: #fff;
+  border: 1px solid #526b62;
+  border-radius: 0.25rem;
+}
+
+.display-settings button:focus-visible,
+.display-settings select:focus-visible,
+.display-settings summary:focus-visible {
+  outline: 3px solid #064f3e;
+  outline-offset: 3px;
+}
+
+.reading-content {
+  --reading-scale: 100%;
+  font-size: var(--reading-scale);
+}
+
+.reading-content[data-contrast="night"] {
+  --reading-foreground: #f5f5f5;
+  --reading-background: #121212;
+}
+
+.reading-content[data-contrast="black-on-white"] {
+  --reading-foreground: #000;
+  --reading-background: #fff;
+}
+
+.reading-content[data-contrast="white-on-black"] {
+  --reading-foreground: #fff;
+  --reading-background: #000;
+}
+
+.reading-content[data-contrast="blue-on-yellow"] {
+  --reading-foreground: #000080;
+  --reading-background: #ff0;
+}
+
+.reading-content[data-contrast="yellow-on-blue"] {
+  --reading-foreground: #ff0;
+  --reading-background: #000080;
+}
+
+.reading-content[data-contrast="yellow-on-black"] {
+  --reading-foreground: #ff0;
+  --reading-background: #000;
+}
+
+.reading-content[data-contrast="black-on-yellow"] {
+  --reading-foreground: #000;
+  --reading-background: #ff0;
+}
+
+.reading-content[data-contrast]:not([data-contrast="gku"]),
+.reading-content[data-contrast]:not([data-contrast="gku"]) * {
+  color: var(--reading-foreground);
+  background-color: var(--reading-background);
+  border-color: var(--reading-foreground);
+}
+
+.reading-content[data-contrast]:not([data-contrast="gku"]) a {
+  text-decoration: underline;
+}
+
+.reading-content[data-contrast]:not([data-contrast="gku"]) :focus-visible {
+  outline-color: var(--reading-foreground);
+}
+
+@media (max-width: 40rem) {
+  .service-details,
+  .historical-results dl {
+    grid-template-columns: 1fr;
+  }
+
+  .historical-results {
+    padding-inline-start: 1.25rem;
   }
 }

@@ -40,8 +40,8 @@ public class ZoekModel(DienstService dienstService, ILogger<ZoekModel> logger) :
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
-            logger.LogError(exception, "Kon historische diensten voor {Kerk} in {Jaar}-{Maand} niet ophalen", kerk, Jaar, Maand);
-            Foutmelding = "De historische diensten kunnen op dit moment niet worden opgehaald. Probeer het later opnieuw.";
+            logger.LogError(exception, "Kon diensten uit het verleden voor {Kerk} in {Jaar}-{Maand} niet ophalen", kerk, Jaar, Maand);
+            Foutmelding = "De diensten uit het verleden kunnen op dit moment niet worden opgehaald. Probeer het later opnieuw.";
         }
 
         return Page();

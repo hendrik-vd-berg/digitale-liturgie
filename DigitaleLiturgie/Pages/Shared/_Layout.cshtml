@@ -17,12 +17,40 @@
     </header>
     <div class="page-container">
         <main id="main-content" tabindex="-1">
-            @RenderBody()
+            <details class="display-settings" open>
+                <summary>Weergave</summary>
+                <div class="display-settings-content">
+                    <fieldset>
+                        <legend>Tekstgrootte</legend>
+                        <button type="button" data-text-size="decrease">Tekst kleiner</button>
+                        <output id="text-size-value" role="status" aria-label="Huidige tekstgrootte">100%</output>
+                        <button type="button" data-text-size="increase">Tekst groter</button>
+                        <button type="button" data-text-size="reset">Standaardtekstgrootte</button>
+                    </fieldset>
+                    <div>
+                        <label for="contrast-mode">Contrastweergave</label>
+                        <select id="contrast-mode">
+                            <option value="gku">GKU-standaard</option>
+                            <option value="night">Nachtmodus</option>
+                            <option value="black-on-white">Zwart op wit</option>
+                            <option value="white-on-black">Wit op zwart</option>
+                            <option value="blue-on-yellow">Blauw op geel</option>
+                            <option value="yellow-on-blue">Geel op blauw</option>
+                            <option value="yellow-on-black">Geel op zwart</option>
+                            <option value="black-on-yellow">Zwart op geel</option>
+                        </select>
+                    </div>
+                </div>
+            </details>
+            <div class="reading-content">
+                @RenderBody()
+            </div>
         </main>
     </div>
     <footer class="site-footer">
         <div class="page-container">&copy; Copyright 2026, <a href="https://www.gku-pkn.nl">Gereformeerde Kerk Urk</a>, Nederland</div>
     </footer>
+    <script src="~/js/accessibility.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

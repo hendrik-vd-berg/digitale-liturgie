@@ -21,7 +21,7 @@ public class DienstPageModel(DienstService dienstService, ILogger<DienstPageMode
         if (id.HasValue)
         {
             if (id <= 0) return NotFound();
-            KerkNaam = "historische dienst";
+            KerkNaam = "dienst uit het verleden";
         }
         else
         {

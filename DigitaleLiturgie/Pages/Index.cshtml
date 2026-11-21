@@ -13,7 +13,7 @@
     <h2 id="church-chooser-title">Kies een kerkgebouw</h2>
     <ul class="church-grid">
         <li>
-            <a class="church-card" asp-page="/Dienst" asp-route-kerk="Bethelkerk">
+            <a class="church-card" href="/Dienst/Bethelkerk">
                 <img src="~/images/kerken/bethelkerk.jpg" asp-append-version="true" alt="" width="800" height="500" />
                 <span class="church-card-content">
                     <span class="church-name">Bethelkerk</span>
@@ -22,7 +22,7 @@
             </a>
         </li>
         <li>
-            <a class="church-card" asp-page="/Dienst" asp-route-kerk="Petrakerk">
+            <a class="church-card" href="/Dienst/Petrakerk">
                 <img src="~/images/kerken/petrakerk.jpg" asp-append-version="true" alt="" width="800" height="493" />
                 <span class="church-card-content">
                     <span class="church-name">Petrakerk</span>
@@ -31,7 +31,7 @@
             </a>
         </li>
         <li>
-            <a class="church-card" asp-page="/Dienst" asp-route-kerk="Poort">
+            <a class="church-card" href="/Dienst/Poort">
                 <img src="~/images/kerken/de-poort.jpg" asp-append-version="true" alt="" width="600" height="274" />
                 <span class="church-card-content">
                     <span class="church-name">De Poort</span>
@@ -43,6 +43,6 @@
 </section>
 
 <section class="historical-search-link" aria-labelledby="historical-search-title">
-    <h2 id="historical-search-title">Een eerdere dienst lezen?</h2>
-    <p><a asp-page="/Zoek">Zoek historische diensten</a></p>
+    <h2 id="historical-search-title">Een dienst uit het verleden lezen?</h2>
+    <p><a asp-page="/Zoek">Zoek naar diensten uit het verleden</a></p>
 </section>
