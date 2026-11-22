@@ -84,7 +84,8 @@ main {
 }
 
 .church-chooser h2,
-.historical-search-link h2 {
+.historical-search-link h2,
+.install-app-help h2 {
   margin-block: 0 1rem;
   color: #173c32;
   font-size: 1.6em;
@@ -92,6 +93,35 @@ main {
 
 .historical-search-link {
   margin-block-start: 2rem;
+}
+
+.install-app-help {
+  margin-block-end: 2rem;
+  padding: 1rem;
+  border: 1px solid #a8c8bc;
+  border-radius: 0.5rem;
+  background: #f2f8f5;
+}
+
+.install-app-help button {
+  min-height: 2.75rem;
+  margin-block: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: #176b54;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+}
+
+.install-app-help button:focus-visible {
+  outline: 3px solid #064f3e;
+  outline-offset: 3px;
+}
+
+.install-app-help details {
+  margin-block-start: 0.5rem;
 }
 
 .search-filters {
@@ -404,6 +434,13 @@ main {
 
 .display-settings-content {
   padding-block-start: 0.75rem;
+}
+
+.display-settings-content > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .display-settings fieldset {

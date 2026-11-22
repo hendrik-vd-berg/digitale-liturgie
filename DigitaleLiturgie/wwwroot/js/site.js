@@ -2,6 +2,26 @@
 // for details on configuring this project to bundle and minify static web assets.
 
 // Write your JavaScript code.
+let installPrompt;
+const installButton = document.querySelector("#install-app");
+
+if (installButton) {
+    window.addEventListener("beforeinstallprompt", event => {
+        event.preventDefault();
+        installPrompt = event;
+        installButton.hidden = false;
+    });
+
+    installButton.addEventListener("click", async () => {
+        if (!installPrompt) return;
+        await installPrompt.prompt();
+        installPrompt = null;
+        installButton.hidden = true;
+    });
+
+    window.addEventListener("appinstalled", () => installButton.hidden = true);
+}
+
 document.querySelectorAll("[data-braille-save]").forEach(link => {
     link.addEventListener("click", async event => {
         if (!window.showSaveFilePicker) return;
