@@ -10,6 +10,8 @@ namespace GKU.DigitaleLiturgie.WebApp.Pages;
 
 public class ZoekModel(DienstService dienstService, ILogger<ZoekModel> logger) : PageModel
 {
+    private static readonly TimeZoneInfo KerkTijdzone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Amsterdam");
+
     public Kerk? GeselecteerdeKerk { get; private set; }
     public int Jaar { get; private set; }
     public int Maand { get; private set; }
@@ -20,9 +22,10 @@ public class ZoekModel(DienstService dienstService, ILogger<ZoekModel> logger) :
     public async Task<IActionResult> OnGetAsync(Kerk? kerk, int? jaar, int? maand)
     {
         GeselecteerdeKerk = kerk;
-        Jaar = jaar ?? DateTime.Today.Year;
-        Maand = maand ?? DateTime.Today.Month;
-        if (Maand is < 1 or > 12 || Jaar is < 1 or > 9999 || kerk is not null && !Enum.IsDefined(typeof(Kerk), kerk.Value))
+        var vandaag = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, KerkTijdzone);
+        Jaar = jaar ?? vandaag.Year;
+        Maand = maand ?? vandaag.Month;
+        if (Maand is < 1 or > 12 || Jaar is < 1 or > 9999 || kerk is not null && !Enum.IsDefined(kerk.Value))
         {
             return BadRequest();
         }

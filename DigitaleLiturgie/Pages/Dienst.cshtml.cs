@@ -26,7 +26,7 @@ public class DienstPageModel(DienstService dienstService, ILogger<DienstPageMode
         }
         else
         {
-            if (!Enum.TryParse<Kerk>(kerk, true, out var parsedKerk) || !Enum.IsDefined(typeof(Kerk), parsedKerk))
+            if (!Enum.TryParse<Kerk>(kerk, true, out var parsedKerk) || !Enum.IsDefined(parsedKerk))
             {
                 return NotFound();
             }

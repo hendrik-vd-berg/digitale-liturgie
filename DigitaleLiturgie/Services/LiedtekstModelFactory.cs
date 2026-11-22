@@ -1,6 +1,6 @@
-using IHymnRepository = GKU.DigitaleLiturgie.LiedbundelsRepository.ILiedbundelsRepository;
 using GKU.DigitaleLiturgie.Models;
 using GKU.DigitaleLiturgie.WebApp.Models;
+using IHymnRepository = GKU.DigitaleLiturgie.LiedbundelsRepository.ILiedbundelsRepository;
 
 namespace GKU.DigitaleLiturgie.WebApp.Services;
 

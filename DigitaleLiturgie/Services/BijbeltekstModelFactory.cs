@@ -1,6 +1,6 @@
-using IBibleRepository = GKU.DigitaleLiturgie.BijbelRepository.IBijbelRepository;
 using GKU.DigitaleLiturgie.Models;
 using GKU.DigitaleLiturgie.WebApp.Models;
+using IBibleRepository = GKU.DigitaleLiturgie.BijbelRepository.IBijbelRepository;
 
 namespace GKU.DigitaleLiturgie.WebApp.Services;
 

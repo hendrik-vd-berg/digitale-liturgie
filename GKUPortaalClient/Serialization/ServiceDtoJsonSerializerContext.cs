@@ -1,5 +1,5 @@
-﻿using GKU.PortaalApi.Dto;
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
+using GKU.PortaalApi.Dto;
 
 namespace GKU.PortaalApi.Serialization;
 

@@ -1,18 +1,37 @@
-using BibleRepository = GKU.DigitaleLiturgie.BijbelRepository.BijbelRepository;
-using HymnRepository = GKU.DigitaleLiturgie.LiedbundelsRepository.LiedbundelsRepository;
 using GKU.DigitaleLiturgie.LiturgieOnderdeelInterpretation;
 using GKU.DigitaleLiturgie.Models;
 using GKU.DigitaleLiturgie.WebApp.Models;
+using GKU.DigitaleLiturgie.WebApp.Pages;
 using GKU.DigitaleLiturgie.WebApp.Services;
 using GKU.PortaalApi.Dto;
 using GKU.PortaalApi.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
+using BibleRepository = GKU.DigitaleLiturgie.BijbelRepository.BijbelRepository;
+using HymnRepository = GKU.DigitaleLiturgie.LiedbundelsRepository.LiedbundelsRepository;
 
 namespace GKU.DigitaleLiturgie.Tests;
 
 public sealed class CoreBehaviorTests
 {
+    [Fact]
+    public async Task ZoekModel_DefaultsToTheCurrentDateInTheChurchTimeZone()
+    {
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Amsterdam");
+        var before = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone);
+        var model = new ZoekModel(null!, NullLogger<ZoekModel>.Instance)
+        {
+            PageContext = new PageContext { HttpContext = new DefaultHttpContext() }
+        };
+
+        await model.OnGetAsync(null, null, null);
+
+        var after = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone);
+        Assert.Contains((model.Jaar, model.Maand), new[] { (before.Year, before.Month), (after.Year, after.Month) });
+    }
+
     [Fact]
     public void BrailleHtmlBuilder_FlattensVerseLineBreaksAndKeepsSemanticHeadings()
     {

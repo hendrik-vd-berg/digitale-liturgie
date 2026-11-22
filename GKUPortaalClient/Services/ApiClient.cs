@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace GKU.PortaalApi.Services;
 
-public sealed class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, IMemoryCache cache) : IPortaalApiClient
+public sealed partial class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, IMemoryCache cache) : IPortaalApiClient
 {
     private static readonly ServiceDtoJsonSerializerContext ServiceJson = new(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
     private static readonly DateDtoJsonSerializerContext DateJson = new(new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
@@ -18,7 +18,7 @@ public sealed class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, 
     {
         cancellationToken.ThrowIfCancellationRequested();
         var query = $"services/current/{(int)kerk}";
-        logger.LogInformation("Ophalen van actuele dienst voor kerk {Kerk}", kerk);
+        LogFetchingCurrentService(logger, kerk);
         var service = await GetServiceFromApiAsync(query, cancellationToken);
         if (service.ChurchId != (int)kerk)
         {
@@ -33,7 +33,7 @@ public sealed class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, 
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(serviceId);
 
         var query = $"services/{serviceId}";
-        logger.LogInformation("Ophalen van dienst {ServiceId}", serviceId);
+        LogFetchingService(logger, serviceId);
         var service = await GetOrFetchServiceAsync(query, cancellationToken);
         if (service.Id != serviceId)
         {
@@ -46,7 +46,7 @@ public sealed class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, 
     {
         cancellationToken.ThrowIfCancellationRequested();
         var query = $"announcements/today/{(int)kerk}";
-        logger.LogInformation("Ophalen van afkondigingen voor kerk {Kerk}", kerk);
+        LogFetchingAnnouncements(logger, kerk);
 
         using var response = await httpClient.GetAsync(query, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();
@@ -69,7 +69,7 @@ public sealed class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, 
         }
 
         var query = $"days?churchId={(int)kerk}&startDate={startDate:dd-MM-yyyy}&endDate={endDate:dd-MM-yyyy}";
-        logger.LogInformation("Ophalen van dagen voor kerk {Kerk} van {StartDate} tot {EndDate}", kerk, startDate, endDate);
+        LogFetchingDays(logger, kerk, startDate, endDate);
         if (GetFromCache<DateDto[]>(query) is { } cached)
         {
             return cached;
@@ -120,7 +120,7 @@ public sealed class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, 
     {
         if (cache.TryGetValue<T>(cacheKey, out var cached) && cached is not null)
         {
-            logger.LogDebug("Cachehit voor GKU-portaalverzoek {CacheKey}", cacheKey);
+            LogCacheHit(logger, cacheKey);
             return cached;
         }
 
@@ -132,4 +132,19 @@ public sealed class ApiClient(ILogger<ApiClient> logger, HttpClient httpClient, 
         cache.Set(cacheKey, value, CacheDuration);
         return value;
     }
+
+    [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "Ophalen van actuele dienst voor kerk {Kerk}")]
+    private static partial void LogFetchingCurrentService(ILogger logger, Kerk kerk);
+
+    [LoggerMessage(EventId = 2, Level = LogLevel.Information, Message = "Ophalen van dienst {ServiceId}")]
+    private static partial void LogFetchingService(ILogger logger, int serviceId);
+
+    [LoggerMessage(EventId = 3, Level = LogLevel.Information, Message = "Ophalen van afkondigingen voor kerk {Kerk}")]
+    private static partial void LogFetchingAnnouncements(ILogger logger, Kerk kerk);
+
+    [LoggerMessage(EventId = 4, Level = LogLevel.Information, Message = "Ophalen van dagen voor kerk {Kerk} van {StartDate} tot {EndDate}")]
+    private static partial void LogFetchingDays(ILogger logger, Kerk kerk, DateOnly startDate, DateOnly endDate);
+
+    [LoggerMessage(EventId = 5, Level = LogLevel.Debug, Message = "Cachehit voor GKU-portaalverzoek {CacheKey}")]
+    private static partial void LogCacheHit(ILogger logger, string cacheKey);
 }

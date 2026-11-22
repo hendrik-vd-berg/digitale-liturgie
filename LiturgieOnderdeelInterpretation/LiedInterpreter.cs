@@ -5,14 +5,12 @@ using Microsoft.Extensions.Logging;
 
 namespace GKU.DigitaleLiturgie.LiturgieOnderdeelInterpretation;
 
-public sealed class LiedInterpreter(ILogger<LiedInterpreter> logger)
+public sealed partial class LiedInterpreter(ILogger<LiedInterpreter> logger)
 {
-    private static readonly Regex RangeSeparator = new(@"\btot\s+en\s+met\b|\bt\s*/\s*m\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    private static readonly Regex ListSeparator = new(@",|/|&|\ben\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public Lied? Interpret(int liedType, int liedNummer, string? coupletten)
     {
-        if (!Enum.IsDefined(typeof(LiedType), liedType) || liedType == (int)LiedType.Onbekend || liedNummer <= 0)
+        if (!Enum.IsDefined((LiedType)liedType) || liedType == (int)LiedType.Onbekend || liedNummer <= 0)
         {
             return null;
         }
@@ -35,10 +33,10 @@ public sealed class LiedInterpreter(ILogger<LiedInterpreter> logger)
 
     private static bool TryParseCoupletten(string input, out IReadOnlyCollection<CouplettenVerwijzing> verwijzingen)
     {
-        var normalized = RangeSeparator.Replace(input.Trim(), "-");
+        var normalized = RangeSeparator().Replace(input.Trim(), "-");
         var result = new List<CouplettenVerwijzing>();
 
-        foreach (var part in ListSeparator.Split(normalized))
+        foreach (var part in ListSeparator().Split(normalized))
         {
             var range = part.Trim().Split('-', StringSplitOptions.TrimEntries);
             if (range.Length is < 1 or > 2
@@ -67,4 +65,10 @@ public sealed class LiedInterpreter(ILogger<LiedInterpreter> logger)
         verwijzingen = result;
         return result.Count > 0;
     }
+
+    [GeneratedRegex(@"\btot\s+en\s+met\b|\bt\s*/\s*m\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex RangeSeparator();
+
+    [GeneratedRegex(@",|/|&|\ben\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ListSeparator();
 }

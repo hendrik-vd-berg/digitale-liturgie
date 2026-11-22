@@ -35,7 +35,7 @@ public sealed class DienstService(
 
     private async Task AddAnnouncementsAsync(ServiceDto serviceDto, DienstModel dienst, CancellationToken cancellationToken)
     {
-        if (serviceDto.DayId is not int dayId || serviceDto.ChurchId is not int churchId || !Enum.IsDefined(typeof(Kerk), churchId))
+        if (serviceDto.DayId is not int dayId || serviceDto.ChurchId is not int churchId || !Enum.IsDefined((Kerk)churchId))
         {
             return;
         }
@@ -92,7 +92,7 @@ public sealed class DienstService(
 
     private static void ValidateKerk(Kerk kerk)
     {
-        if (!Enum.IsDefined(typeof(Kerk), kerk))
+        if (!Enum.IsDefined(kerk))
         {
             throw new ArgumentOutOfRangeException(nameof(kerk), kerk, "Onbekend kerkgebouw.");
         }
