@@ -1,4 +1,4 @@
-﻿namespace GKU.DigitaleLiturgie.Models;
+﻿namespace GKU.DigitaleLiturgie.LiedbundelsRepository.Models;
 
 public class LiedbundelModel
 {

@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using GKU.DigitaleLiturgie.Models;
+using GKU.PortaalApi;
 using GKU.DigitaleLiturgie.WebApp.Models;
 using GKU.DigitaleLiturgie.WebApp.Services;
 using Microsoft.AspNetCore.Mvc;

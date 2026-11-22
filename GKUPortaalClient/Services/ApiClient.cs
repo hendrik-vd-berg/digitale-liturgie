@@ -1,5 +1,5 @@
 using System.Text.Json;
-using GKU.DigitaleLiturgie.Models;
+using GKU.PortaalApi;
 using GKU.PortaalApi.Dto;
 using GKU.PortaalApi.Serialization;
 using Microsoft.Extensions.Caching.Memory;

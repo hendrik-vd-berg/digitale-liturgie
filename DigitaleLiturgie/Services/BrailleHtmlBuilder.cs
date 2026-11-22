@@ -53,7 +53,6 @@ public static partial class BrailleHtmlBuilder
 
         html.AppendLine("<section>");
         html.AppendLine("<h2>Liturgie</h2>");
-        html.AppendLine("<p>De volgorde van liederen en lezingen is bij benadering; de gegevens geven de exacte plek niet altijd aan.</p>");
         var liederen = dienst.Liederen.ToList();
         var lezingen = dienst.Lezingen.Concat(dienst.Teksten).ToList();
         foreach (var lied in liederen.Take(4)) AddOnderdeel(html, lied);

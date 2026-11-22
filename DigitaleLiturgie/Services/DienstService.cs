@@ -1,4 +1,5 @@
 using GKU.DigitaleLiturgie.Models;
+using GKU.PortaalApi;
 using GKU.DigitaleLiturgie.WebApp.Models;
 using GKU.PortaalApi.Dto;
 using GKU.PortaalApi.Services;

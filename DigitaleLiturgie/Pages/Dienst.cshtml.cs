@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using GKU.DigitaleLiturgie.Models;
+using GKU.PortaalApi;
 using GKU.DigitaleLiturgie.WebApp.Models;
 using GKU.DigitaleLiturgie.WebApp.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +15,7 @@ public class DienstPageModel(DienstService dienstService, ILogger<DienstPageMode
     public string KerkNaam { get; private set; } = "";
     public string? Foutmelding { get; private set; }
     public string? TijdstipTekst => Dienst?.Tijdstip?.ToString("dddd d MMMM yyyy 'om' HH:mm", CultureInfo.GetCultureInfo("nl-NL"));
+    public string? DownloadBestandsnaam => Dienst is null ? null : BrailleHtmlBuilder.CreateFileName(Dienst.KerkNaam ?? KerkNaam, Dienst.Tijdstip);
 
     public async Task<IActionResult> OnGetAsync(string? kerk, int? id)
     {
@@ -56,13 +57,16 @@ public class DienstPageModel(DienstService dienstService, ILogger<DienstPageMode
         return Page();
     }
 
-    public async Task<IActionResult> OnGetDownloadAsync(string? kerk, int? id)
+    public async Task<IActionResult> OnGetDownloadAsync(string? kerk, int? id, bool open = false)
     {
         var result = await OnGetAsync(kerk, id);
         if (result is not PageResult || Dienst is null) return result;
 
         var bestandsnaamKerk = Dienst.KerkNaam ?? KerkNaam;
         var inhoud = BrailleHtmlBuilder.Build(Dienst, bestandsnaamKerk, TijdstipTekst);
-        return File(Encoding.UTF8.GetBytes(inhoud), "text/html; charset=utf-8", BrailleHtmlBuilder.CreateFileName(bestandsnaamKerk, Dienst.Tijdstip));
+        var bytes = Encoding.UTF8.GetBytes(inhoud);
+        return open
+            ? File(bytes, "text/html; charset=utf-8")
+            : File(bytes, "text/html; charset=utf-8", BrailleHtmlBuilder.CreateFileName(bestandsnaamKerk, Dienst.Tijdstip));
     }
 }

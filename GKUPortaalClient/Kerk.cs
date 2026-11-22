@@ -1,4 +1,4 @@
-﻿namespace GKU.DigitaleLiturgie.Models;
+﻿namespace GKU.PortaalApi;
 
 public enum Kerk
 {

@@ -1,5 +1,5 @@
 using System.Net;
-using GKU.DigitaleLiturgie.Models;
+using GKU.PortaalApi;
 using GKU.PortaalApi.Services;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;

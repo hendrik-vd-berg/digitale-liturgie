@@ -1,5 +1,5 @@
 ﻿using System.Text.Json.Serialization;
-using GKU.DigitaleLiturgie.Models;
+using GKU.DigitaleLiturgie.BijbelRepository.Models;
 
 namespace GKU.DigitaleLiturgie.BijbelRepository.Serialization;
 

@@ -1,4 +1,4 @@
-﻿namespace GKU.DigitaleLiturgie.Models;
+﻿namespace GKU.DigitaleLiturgie.BijbelRepository.Models;
 
 public class BijbelboekModel
 {

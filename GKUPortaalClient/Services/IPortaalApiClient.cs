@@ -1,4 +1,4 @@
-using GKU.DigitaleLiturgie.Models;
+using GKU.PortaalApi;
 using GKU.PortaalApi.Dto;
 
 namespace GKU.PortaalApi.Services;

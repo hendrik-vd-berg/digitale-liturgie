@@ -17,12 +17,20 @@ else if (dienst is not null)
 {
     <article class="service-page">
         <header class="service-heading">
-            <h1>Liturgie voor @Model.KerkNaam</h1>
+            <div class="service-heading-row">
+                <h1>Liturgie voor @Model.KerkNaam</h1>
+                <details class="braille-menu">
+                    <summary>Brailleweergave</summary>
+                    <ul>
+                        <li><a href="?handler=Download" data-braille-save data-filename="@Model.DownloadBestandsnaam">Downloaden</a></li>
+                        <li><a href="?handler=Download&amp;open=true" target="_blank" rel="noopener">Openen in nieuw tabblad</a></li>
+                    </ul>
+                </details>
+            </div>
             @if (Model.TijdstipTekst is not null)
             {
                 <p class="service-date">Dienst @Model.TijdstipTekst</p>
             }
-            <a href="?handler=Download">Download voor brailleleesregel</a>
         </header>
 
         <section aria-labelledby="dienstgegevens">
@@ -75,7 +83,6 @@ else if (dienst is not null)
 
         <section aria-labelledby="liturgie">
             <h2 id="liturgie">Liturgie</h2>
-            <p>De volgorde van liederen en lezingen is bij benadering; de gegevens geven de exacte plek niet altijd aan.</p>
             @if (liederen.Count == 0 && lezingen.Count == 0 && teksten.Count == 0)
             {
                 <p>De liturgieonderdelen konden niet worden weergegeven.</p>

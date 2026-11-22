@@ -1,6 +1,6 @@
 using System.Text.Json;
 using GKU.DigitaleLiturgie.BijbelRepository.Serialization;
-using GKU.DigitaleLiturgie.Models;
+using GKU.DigitaleLiturgie.BijbelRepository.Models;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace GKU.DigitaleLiturgie.BijbelRepository;

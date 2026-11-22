@@ -1,5 +1,5 @@
 ﻿using System.Text.Json.Serialization;
-using GKU.DigitaleLiturgie.Models;
+using GKU.DigitaleLiturgie.LiedbundelsRepository.Models;
 
 namespace GKU.DigitaleLiturgie.LiedbundelsRepository.Serialization;
 

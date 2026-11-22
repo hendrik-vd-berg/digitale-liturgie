@@ -249,9 +249,27 @@ main {
 }
 
 .service-heading h1 {
-  margin: 0 0 0.5rem;
+  margin: 0;
   color: #173c32;
   font-size: clamp(2em, 5vw, 2.75em);
+}
+
+.service-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+}
+
+.braille-menu summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.braille-menu ul {
+  margin-block: 0.5rem 1rem;
+  padding: 0;
+  list-style: none;
 }
 
 .service-date {
