@@ -64,10 +64,16 @@ public sealed class CoreBehaviorTests
     }
 
     [Fact]
-    public void BrailleHtmlBuilder_CreatesChurchAndDateFilename()
+    public void BrailleHtmlBuilder_CreatesChurchDateAndTimeFilename()
     {
-        Assert.Equal("liturgie-de-poort-2026-01-01.html", BrailleHtmlBuilder.CreateFileName(
-            "De Poort", new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.FromHours(1))));
+        Assert.Equal("poort-20261122-1700.html", BrailleHtmlBuilder.CreateFileName(
+            "De Poort", new DateTimeOffset(2026, 11, 22, 17, 0, 0, TimeSpan.FromHours(1))));
+    }
+
+    [Fact]
+    public void BrailleHtmlBuilder_UsesFallbackWhenServiceTimeIsUnknown()
+    {
+        Assert.Equal("kerk-datum-onbekend-tijd-onbekend.html", BrailleHtmlBuilder.CreateFileName("", null));
     }
 
     [Fact]

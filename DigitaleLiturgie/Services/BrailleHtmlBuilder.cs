@@ -76,7 +76,9 @@ public static partial class BrailleHtmlBuilder
     public static string CreateFileName(string kerkNaam, DateTimeOffset? tijdstip)
     {
         var slug = KerkNaamRegex().Replace(kerkNaam.ToLowerInvariant(), "-").Trim('-');
-        return $"liturgie-{(slug.Length == 0 ? "kerk" : slug)}-{tijdstip?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "datum-onbekend"}.html";
+        if (slug.StartsWith("de-", StringComparison.Ordinal)) slug = slug[3..];
+        var datumTijd = tijdstip?.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture) ?? "datum-onbekend-tijd-onbekend";
+        return $"{(slug.Length == 0 ? "kerk" : slug)}-{datumTijd}.html";
     }
 
     private static void AddOnderdeel(StringBuilder html, LiturgieOnderdeelModel onderdeel, int headingLevel = 3)

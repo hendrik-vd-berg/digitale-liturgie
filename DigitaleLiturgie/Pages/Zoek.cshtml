@@ -69,7 +69,7 @@
                 {
                     <li>
                         <article>
-                            <h3><a asp-page="/Dienst" asp-route-id="@dienst.Id">@(dienst.Tijdstip?.ToString("dddd d MMMM yyyy 'om' HH:mm", CultureInfo.GetCultureInfo("nl-NL")) ?? "Datum onbekend")</a></h3>
+                            <h3><a href="@Url.Content("~/dienst/" + dienst.Id)">@(dienst.Tijdstip?.ToString("dddd d MMMM yyyy 'om' HH:mm", CultureInfo.GetCultureInfo("nl-NL")) ?? "Datum onbekend")</a></h3>
                             <dl>
                                 @if (!string.IsNullOrWhiteSpace(dienst.PredikantNaam))
                                 {

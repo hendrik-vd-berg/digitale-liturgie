@@ -1,7 +1,7 @@
 @page "/Dienst/{kerk}"
 @model DienstPageModel
 @{
-    ViewData["Title"] = $"Liturgie - {Model.KerkNaam}";
+    ViewData["Title"] = Model.KerkNaam;
     var dienst = Model.Dienst;
     var liederen = dienst?.Liederen.ToList() ?? [];
     var lezingen = dienst?.Lezingen.ToList() ?? [];
@@ -22,7 +22,7 @@ else if (dienst is not null)
                 <details class="braille-menu">
                     <summary>Brailleweergave</summary>
                     <ul>
-                        <li><a href="?handler=Download" data-braille-save data-filename="@Model.DownloadBestandsnaam">Downloaden</a></li>
+                        <li><a href="?handler=Download" download="@Model.DownloadBestandsnaam" data-braille-save data-filename="@Model.DownloadBestandsnaam">Downloaden</a></li>
                         <li><a href="?handler=Download&amp;open=true" target="_blank" rel="noopener">Openen in nieuw tabblad</a></li>
                     </ul>
                 </details>

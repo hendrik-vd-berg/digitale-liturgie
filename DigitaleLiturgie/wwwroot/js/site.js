@@ -28,7 +28,11 @@ document.querySelectorAll("[data-braille-save]").forEach(link => {
 
         event.preventDefault();
         try {
-            const file = await window.showSaveFilePicker({ suggestedName: link.dataset.filename });
+            const file = await window.showSaveFilePicker({
+                suggestedName: link.dataset.filename,
+                types: [{ description: "HTML-bestand", accept: { "text/html": [".html"] } }],
+                excludeAcceptAllOption: true
+            });
             const response = await fetch(link.href);
             if (!response.ok) throw new Error("Download mislukt");
             const writable = await file.createWritable();
@@ -38,6 +42,7 @@ document.querySelectorAll("[data-braille-save]").forEach(link => {
             if (error.name !== "AbortError") {
                 const fallback = document.createElement("a");
                 fallback.href = link.href;
+                fallback.download = link.dataset.filename;
                 fallback.click();
             }
         }
